@@ -169,10 +169,10 @@ try {
 
 Now that you have the basics working, explore more advanced topics:
 
-- [Client Configuration](Client-Configuration.md) - Fine-tune security settings
-- [VM Management](VM-Management.md) - Complete VM lifecycle management
-- [Task Handling](Task-Handling.md) - Working with asynchronous operations
-- [Error Handling](Error-Handling.md) - Robust error handling strategies
+- [Client Configuration](Client-Configuration) - Fine-tune security settings
+- [VM Management](VM-Management) - Complete VM lifecycle management
+- [Task Handling](Task-Handling) - Working with asynchronous operations
+- [Error Handling](Error-Handling) - Robust error handling strategies
 
 ## Troubleshooting
 

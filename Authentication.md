@@ -475,7 +475,7 @@ public class TokenManager {
 
 ## Next Steps
 
-- [Client Configuration](Client-Configuration.md) - Configure Proxmox client
-- [Security Configuration](Security-Configuration.md) - SSL/TLS settings
-- [Access Control](Access-Control.md) - User and permission management
-- [Getting Started](Getting-Started.md) - Start using Proxmox4J
+- [Client Configuration](Client-Configuration) - Configure Proxmox client
+- [Security Configuration](Security-Configuration) - SSL/TLS settings
+- [Access Control](Access-Control) - User and permission management
+- [Getting Started](Getting-Started) - Start using Proxmox4J

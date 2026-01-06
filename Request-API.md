@@ -384,6 +384,6 @@ try {
 
 ## Next Steps
 
-- [Task Handling](Task-Handling.md) - Detailed task management
-- [Error Handling](Error-Handling.md) - Exception handling strategies
-- [VM Management](VM-Management.md) - Practical request examples
+- [Task Handling](Task-Handling) - Detailed task management
+- [Error Handling](Error-Handling) - Exception handling strategies
+- [VM Management](VM-Management) - Practical request examples

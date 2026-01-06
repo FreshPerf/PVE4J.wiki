@@ -577,6 +577,6 @@ These features are planned for future releases.
 
 ## Next Steps
 
-- [Client Configuration](Client-Configuration.md) - Authentication setup
-- [Security Configuration](Security-Configuration.md) - SSL/TLS security
-- [Getting Started](Getting-Started.md) - Initial setup with API tokens
+- [Client Configuration](Client-Configuration) - Authentication setup
+- [Security Configuration](Security-Configuration) - SSL/TLS security
+- [Getting Started](Getting-Started) - Initial setup with API tokens

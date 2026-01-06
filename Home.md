@@ -54,7 +54,7 @@ Some advanced features are still being developed. Check the implementation statu
 
 ## Contributing
 
-We welcome contributions! Please see the [Contributing Guide](Contributing.md) for details on how to help improve Proxmox4J.
+We welcome contributions! Please see the [Contributing Guide](Contributing) for details on how to help improve Proxmox4J.
 
 ## License
 

@@ -554,6 +554,6 @@ public PveQemuConfig getVMConfig(Proxmox proxmox, String node, int vmid) {
 
 ## Next Steps
 
-- [Task Handling](Task-Handling.md) - Handling asynchronous tasks
-- [Getting Started](Getting-Started.md) - Basic error handling examples
-- [VM Management](VM-Management.md) - Error handling in VM operations
+- [Task Handling](Task-Handling) - Handling asynchronous tasks
+- [Getting Started](Getting-Started) - Basic error handling examples
+- [VM Management](VM-Management) - Error handling in VM operations

@@ -295,6 +295,6 @@ Proxmox4J uses Java's built-in `HttpClient` under the hood. The client is automa
 
 ## Next Steps
 
-- [Authentication](Authentication.md) - Detailed authentication guide
-- [Security Configuration](Security-Configuration.md) - Advanced security topics
-- [Getting Started](Getting-Started.md) - Basic usage examples
+- [Authentication](Authentication) - Detailed authentication guide
+- [Security Configuration](Security-Configuration) - Advanced security topics
+- [Getting Started](Getting-Started) - Basic usage examples

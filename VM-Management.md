@@ -545,8 +545,8 @@ if ("stopped".equals(status.getStatus())) {
 
 ## Next Steps
 
-- [VM Configuration](VM-Configuration.md) - Advanced configuration options
-- [VM Cloning](VM-Cloning.md) - Detailed cloning guide
-- [Task Handling](Task-Handling.md) - Working with asynchronous tasks
-- [Firewall Management](Firewall-Management.md) - VM firewall configuration
+- [VM Configuration](VM-Configuration) - Advanced configuration options
+- [VM Cloning](VM-Cloning) - Detailed cloning guide
+- [Task Handling](Task-Handling) - Working with asynchronous tasks
+- [Firewall Management](Firewall-Management) - VM firewall configuration
 

@@ -536,8 +536,8 @@ These features are planned for future releases. Check the [GitHub repository](ht
 
 ## Next Steps
 
-- [VM Management](VM-Management.md) - QEMU VM operations
-- [Cluster Operations](Cluster-Operations.md) - Cluster-wide management
-- [Storage Management](Storage-Management.md) - Storage operations
-- [Node Management](Node-Management.md) - Node-specific operations
+- [VM Management](VM-Management) - QEMU VM operations
+- [Cluster Operations](Cluster-Operations) - Cluster-wide management
+- [Storage Management](Storage-Management) - Storage operations
+- [Node Management](Node-Management) - Node-specific operations
 

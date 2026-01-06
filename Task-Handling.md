@@ -415,6 +415,6 @@ try {
 
 ## Next Steps
 
-- [VM Management](VM-Management.md) - VM lifecycle operations
-- [Error Handling](Error-Handling.md) - Comprehensive error handling
-- [Container Management](Container-Management.md) - LXC container tasks
+- [VM Management](VM-Management) - VM lifecycle operations
+- [Error Handling](Error-Handling) - Comprehensive error handling
+- [Container Management](Container-Management) - LXC container tasks
