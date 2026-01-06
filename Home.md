@@ -6,36 +6,36 @@ Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides 
 
 ### Getting Started
 - [Getting Started](Getting-Started) - Installation and basic setup
-- [Client Configuration](Client-Configuration.md) - Configure the Proxmox client
-- [Authentication](Authentication.md) - API tokens and authentication methods
+- [Client Configuration](Client-Configuration) - Configure the Proxmox client
+- [Authentication](Authentication) - API tokens and authentication methods
 
 ### Core Concepts
-- [Task Handling](Task-Handling.md) - Working with asynchronous tasks
-- [Error Handling](Error-Handling.md) - Exception handling and troubleshooting
-- [Request API](Request-API.md) - Understanding the fluent request API
+- [Task Handling](Task-Handling) - Working with asynchronous tasks
+- [Error Handling](Error-Handling) - Exception handling and troubleshooting
+- [Request API](Request-API) - Understanding the fluent request API
 
 ### Virtual Machine Management
-- [VM Management](VM-Management.md) - Complete guide to QEMU VM operations
-- [VM Configuration](VM-Configuration.md) - Advanced VM configuration options
-- [VM Cloning](VM-Cloning.md) - Cloning VMs and templates
+- [VM Management](VM-Management) - Complete guide to QEMU VM operations
+- [VM Configuration](VM-Configuration) - Advanced VM configuration options
+- [VM Cloning](VM-Cloning) - Cloning VMs and templates
 
 ### Container Management
-- [Container Management](Container-Management.md) - LXC container operations
-- [Container Configuration](Container-Configuration.md) - Container configuration
+- [Container Management](Container-Management) - LXC container operations
+- [Container Configuration](Container-Configuration) - Container configuration
 
 ### Cluster and Infrastructure
-- [Cluster Operations](Cluster-Operations.md) - Cluster-wide operations
-- [Node Management](Node-Management.md) - Working with individual nodes
-- [Storage Management](Storage-Management.md) - Storage pool management
+- [Cluster Operations](Cluster-Operations) - Cluster-wide operations
+- [Node Management](Node-Management) - Working with individual nodes
+- [Storage Management](Storage-Management) - Storage pool management
 
 ### Security and Access Control
-- [Access Control](Access-Control.md) - Users, groups, roles, and permissions
-- [Security Configuration](Security-Configuration.md) - SSL/TLS settings
+- [Access Control](Access-Control) - Users, groups, roles, and permissions
+- [Security Configuration](Security-Configuration) - SSL/TLS settings
 
 ### Advanced Topics
-- [Firewall Management](Firewall-Management.md) - VM firewall configuration
-- [Network Configuration](Network-Configuration.md) - Network settings (Coming Soon)
-- [Backup and Restore](Backup-and-Restore.md) - Backup operations (Coming Soon)
+- [Firewall Management](Firewall-Management) - VM firewall configuration
+- [Network Configuration](Network-Configuration) - Network settings (Coming Soon)
+- [Backup and Restore](Backup-and-Restore) - Backup operations (Coming Soon)
 
 ## Quick Links
 
