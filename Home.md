@@ -5,7 +5,7 @@ Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides 
 ## Table of Contents
 
 ### Getting Started
-- [Getting Started](Getting-Started.md) - Installation and basic setup
+- [Getting Started](Getting-Started) - Installation and basic setup
 - [Client Configuration](Client-Configuration.md) - Configure the Proxmox client
 - [Authentication](Authentication.md) - API tokens and authentication methods
 
