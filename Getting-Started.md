@@ -4,8 +4,8 @@ This guide will help you get up and running with Proxmox4J quickly.
 
 ## Prerequisites
 
-- Java 11 or higher
-- A Proxmox VE server (version 6.x or 7.x recommended)
+- Java 25 or higher
+- A Proxmox VE server (version 9.x recommended)
 - API token for authentication
 
 ## Installation
