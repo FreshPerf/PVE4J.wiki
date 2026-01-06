@@ -19,7 +19,6 @@ Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides 
 
 ### Container Management
 - [Container Management](Container-Management) - LXC container operations
-- [Container Configuration](Container-Configuration) - Container configuration
 
 ### Cluster and Infrastructure
 - [Cluster Operations](Cluster-Operations) - Cluster-wide operations
