@@ -361,7 +361,7 @@ We particularly welcome contributions in these areas:
 
 - **Questions**: Open a [GitHub Discussion](https://github.com/FreshPerf/Proxmox4J/discussions)
 - **Bugs**: Create an [Issue](https://github.com/FreshPerf/Proxmox4J/issues)
-- **Chat**: Join our community (link TBD)
+- **Chat**: Join our community on [Discord](http://discord.freshperf.fr/)
 
 ## License
 
