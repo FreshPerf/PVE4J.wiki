@@ -27,7 +27,6 @@ Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides 
 
 ### Security and Access Control
 - [Access Control](Access-Control) - Users, groups, roles, and permissions
-- [Security Configuration](Security-Configuration) - SSL/TLS settings
 
 ### Advanced Topics
 - [Firewall Management](Firewall-Management) - VM firewall configuration
