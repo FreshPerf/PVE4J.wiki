@@ -30,8 +30,6 @@ Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides 
 
 ### Advanced Topics
 - [Firewall Management](Firewall-Management) - VM firewall configuration
-- [Network Configuration](Network-Configuration) - Network settings (Coming Soon)
-- [Backup and Restore](Backup-and-Restore) - Backup operations (Coming Soon)
 
 ## Quick Links
 
