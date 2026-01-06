@@ -16,8 +16,6 @@ Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides 
 
 ### Virtual Machine Management
 - [VM Management](VM-Management) - Complete guide to QEMU VM operations
-- [VM Configuration](VM-Configuration) - Advanced VM configuration options
-- [VM Cloning](VM-Cloning) - Cloning VMs and templates
 
 ### Container Management
 - [Container Management](Container-Management) - LXC container operations
