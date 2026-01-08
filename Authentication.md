@@ -254,9 +254,80 @@ Use dedicated secret management:
 - Azure Key Vault
 - Kubernetes Secrets
 
-## Ticket Authentication
+## Password Authentication
 
-Proxmox4J also supports ticket-based authentication (username/password), though API tokens are recommended.
+Proxmox4J supports username/password authentication through the `createWithPassword()` method. This creates a client that authenticates using a ticket obtained from the Proxmox API.
+
+### Basic Password Authentication
+
+```java
+import fr.freshperf.proxmox4j.Proxmox;
+import fr.freshperf.proxmox4j.SecurityConfig;
+
+try {
+    // With default PAM realm and secure settings
+    Proxmox proxmox = Proxmox.createWithPassword(
+        "pve.example.com",
+        8006,
+        "root",
+        "your-password"
+    );
+    
+    // Now you can use the client as normal
+    System.out.println("Version: " + proxmox.getVersion().execute().getVersion());
+    
+} catch (ProxmoxAPIError | InterruptedException e) {
+    System.err.println("Authentication failed: " + e.getMessage());
+}
+```
+
+### With Custom Realm
+
+```java
+try {
+    // Authenticate with a specific realm (e.g., LDAP, Active Directory)
+    Proxmox proxmox = Proxmox.createWithPassword(
+        "pve.example.com",
+        8006,
+        "admin",
+        "password",
+        "ldap",  // Custom realm
+        SecurityConfig.secure()
+    );
+} catch (ProxmoxAPIError | InterruptedException e) {
+    System.err.println("Authentication failed: " + e.getMessage());
+}
+```
+
+### With Custom Security Configuration
+
+```java
+try {
+    // For development with self-signed certificates
+    Proxmox proxmox = Proxmox.createWithPassword(
+        "192.168.1.100",
+        8006,
+        "root",
+        "password",
+        SecurityConfig.insecure()
+    );
+} catch (ProxmoxAPIError | InterruptedException e) {
+    System.err.println("Authentication failed: " + e.getMessage());
+}
+```
+
+### Password Authentication Considerations
+
+- Tickets are short-lived (2 hours by default)
+- The client stores the ticket and CSRF token for subsequent requests
+- If the session expires, you need to create a new client
+- API tokens are recommended for long-running applications
+
+**Recommendation**: Use API tokens for automated applications and password authentication for interactive tools or short-lived scripts.
+
+## Ticket Authentication (Manual)
+
+For more control over the authentication process, you can manually request a ticket:
 
 ### Get Authentication Ticket
 
@@ -269,11 +340,9 @@ try {
             .execute();
     
     System.out.println("Ticket: " + ticket.getTicket());
-    System.out.println("CSRF Token: " + ticket.getCsrfpreventiontoken());
+    System.out.println("CSRF Token: " + ticket.getCSRFPreventionToken());
     System.out.println("Username: " + ticket.getUsername());
-    
-    // Note: Proxmox4J currently uses API tokens for authentication
-    // Tickets are primarily for web UI login
+    System.out.println("Cluster: " + ticket.getClustername());
     
 } catch (ProxmoxAPIError | InterruptedException e) {
     System.err.println("Authentication failed: " + e.getMessage());
@@ -284,10 +353,7 @@ try {
 
 - Short-lived (2 hours by default)
 - Requires password storage
-- Less secure than API tokens
-- Needs refresh mechanism
-
-**Recommendation**: Use API tokens instead of tickets for automated applications.
+- Needs refresh mechanism for long-running applications
 
 ## Common Authentication Patterns
 

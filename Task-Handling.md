@@ -85,14 +85,58 @@ try {
 }
 ```
 
-### Wait with Custom Polling
+### Wait with Custom Polling Interval
 
-By default, `waitForCompletion()` polls every 2 seconds. You can customize this:
+By default, `waitForCompletion()` polls every second. You can customize this with `taskCheckDelay()`:
 
 ```java
-// The default implementation polls every 2 seconds
-// You can implement custom polling logic by checking status manually
+import java.time.Duration;
 
+// Using milliseconds
+PveTask task = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .start()
+        .waitForCompletion(proxmox)
+        .taskCheckDelay(5000)  // Poll every 5 seconds
+        .execute();
+
+// Using Duration for better readability
+PveTask task = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .cloneVm(200)
+        .waitForCompletion(proxmox)
+        .taskCheckDelay(Duration.ofSeconds(10))  // Long operations can use longer intervals
+        .execute();
+```
+
+### Static Wait Method
+
+You can also wait for task completion after execution using the static helper:
+
+```java
+import fr.freshperf.proxmox4j.request.ProxmoxRequest;
+
+// Fire and forget, then wait later
+PveTask task = vm.start().execute();
+
+// Do other work...
+
+// Wait for completion with default 1 second polling
+ProxmoxRequest.waitForCompletion(proxmox, task);
+
+// Or specify custom polling interval
+ProxmoxRequest.waitForCompletion(proxmox, task, 5000);  // 5 second polling
+```
+
+### Manual Polling (Advanced)
+
+For complete control over the polling logic:
+
+```java
 PveTask task = vm.start().execute();
 
 boolean completed = false;
@@ -101,7 +145,7 @@ while (!completed) {
     
     PveTaskStatus status = proxmox.getTaskStatus(task).execute();
     
-    if (!"running".equals(status.getStatus())) {
+    if (status.isCompleted()) {
         completed = true;
         
         if (status.isSuccessful()) {

@@ -4,7 +4,9 @@ This guide covers how to configure the Proxmox4J client for different environmen
 
 ## Basic Client Creation
 
-The simplest way to create a client:
+### Using API Token (Recommended)
+
+The simplest way to create a client with an API token:
 
 ```java
 import fr.freshperf.proxmox4j.Proxmox;
@@ -17,6 +19,39 @@ Proxmox proxmox = Proxmox.create(
 ```
 
 This uses the default secure configuration with full SSL/TLS verification.
+
+### Using Username/Password
+
+For username/password authentication:
+
+```java
+import fr.freshperf.proxmox4j.Proxmox;
+import fr.freshperf.proxmox4j.throwable.ProxmoxAPIError;
+
+try {
+    // With default PAM realm
+    Proxmox proxmox = Proxmox.createWithPassword(
+        "pve.example.com",
+        8006,
+        "root",
+        "your-password"
+    );
+    
+    // With custom realm
+    Proxmox proxmox = Proxmox.createWithPassword(
+        "pve.example.com",
+        8006,
+        "admin",
+        "password",
+        "ldap",  // realm
+        SecurityConfig.secure()
+    );
+} catch (ProxmoxAPIError | InterruptedException e) {
+    System.err.println("Authentication failed: " + e.getMessage());
+}
+```
+
+The `createWithPassword()` method authenticates with Proxmox and stores the session ticket for subsequent requests.
 
 ## Security Configuration
 

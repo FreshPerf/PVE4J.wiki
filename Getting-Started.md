@@ -27,6 +27,10 @@ Before using Proxmox4J, you need to create an API token in Proxmox:
 
 ### Step 2: Initialize the Client
 
+Proxmox4J supports two authentication methods: API tokens (recommended) and username/password.
+
+#### Using API Token (Recommended)
+
 ```java
 import fr.freshperf.proxmox4j.Proxmox;
 import fr.freshperf.proxmox4j.SecurityConfig;
@@ -47,6 +51,40 @@ public class ProxmoxExample {
             "root@pam!mytoken=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
             SecurityConfig.insecure()
         );
+    }
+}
+```
+
+#### Using Username/Password
+
+```java
+import fr.freshperf.proxmox4j.Proxmox;
+import fr.freshperf.proxmox4j.SecurityConfig;
+import fr.freshperf.proxmox4j.throwable.ProxmoxAPIError;
+
+public class ProxmoxExample {
+    public static void main(String[] args) {
+        try {
+            // Simple authentication with default PAM realm
+            Proxmox proxmox = Proxmox.createWithPassword(
+                "pve.example.com",
+                8006,
+                "root",
+                "your-password"
+            );
+            
+            // With custom realm and insecure config for development
+            Proxmox proxmoxDev = Proxmox.createWithPassword(
+                "192.168.1.100",
+                8006,
+                "admin",
+                "password",
+                "pve",  // realm
+                SecurityConfig.insecure()
+            );
+        } catch (ProxmoxAPIError | InterruptedException e) {
+            System.err.println("Authentication failed: " + e.getMessage());
+        }
     }
 }
 ```

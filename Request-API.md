@@ -58,6 +58,40 @@ ProxmoxRequest<PveVersion> versionRequest = proxmox.getVersion();
 PveVersion version = versionRequest.execute();
 ```
 
+## Retry Configuration
+
+Proxmox4J supports automatic retries for transient failures.
+
+### Basic Retry
+
+```java
+PveVersion version = proxmox.getVersion()
+        .retry(3)  // Retry up to 3 times on failure
+        .execute();
+```
+
+### Retry with Custom Delay
+
+```java
+import java.time.Duration;
+
+PveVersion version = proxmox.getVersion()
+        .retry(3)
+        .retryDelay(2000)  // Wait 2 seconds between retries
+        .execute();
+
+// Or using Duration
+PveVersion version = proxmox.getVersion()
+        .retry(3)
+        .retryDelay(Duration.ofSeconds(5))
+        .execute();
+```
+
+Retries are automatically triggered for:
+- HTTP 429 (Too Many Requests)
+- HTTP 503 (Service Unavailable)
+- HTTP 5xx (Server Errors)
+
 ## Task Transformers
 
 For operations that return tasks, Proxmox4J provides transformation options.
@@ -76,6 +110,33 @@ PveTask task = proxmox.getNodes()
         .execute();
 
 // Task is guaranteed to be completed here
+```
+
+### Custom Task Polling Interval
+
+By default, task status is checked every second. You can customize this:
+
+```java
+import java.time.Duration;
+
+PveTask task = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .start()
+        .waitForCompletion(proxmox)
+        .taskCheckDelay(5000)  // Check every 5 seconds
+        .execute();
+
+// Or using Duration
+PveTask task = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .cloneVm(200)
+        .waitForCompletion(proxmox)
+        .taskCheckDelay(Duration.ofSeconds(10))  // Check every 10 seconds for long operations
+        .execute();
 ```
 
 ### Asynchronous Callback
@@ -98,6 +159,22 @@ proxmox.getNodes()
         .execute();
 
 // Continues immediately while task runs in background
+```
+
+### Static Wait for Completion
+
+You can also wait for a task after execution using the static method:
+
+```java
+import fr.freshperf.proxmox4j.request.ProxmoxRequest;
+
+PveTask task = vm.start().execute();
+
+// Wait for the task with default 1 second polling
+ProxmoxRequest.waitForCompletion(proxmox, task);
+
+// Or with custom polling interval
+ProxmoxRequest.waitForCompletion(proxmox, task, 5000);  // 5 second polling
 ```
 
 ## Request Patterns
