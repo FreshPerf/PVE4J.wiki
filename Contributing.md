@@ -15,8 +15,8 @@ Thank you for your interest in contributing to Proxmox4J! This guide will help y
 
 ### Prerequisites
 
-- Java 21 is the default Java version of this project
-- Gradle 7.x or higher
+- Java 25 is the default Java version of this project
+- Gradle 9.x or higher
 - Git
 - A Proxmox VE test environment (recommended)
 

@@ -21,7 +21,7 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
+            .getFirewall()
             .getOptions()
             .execute();
     
@@ -62,7 +62,7 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
+            .getFirewall()
             .updateOptions(options)
             .waitForCompletion(proxmox)
             .execute();
@@ -86,7 +86,7 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
+            .getFirewall()
             .updateOptions(options)
             .waitForCompletion(proxmox)
             .execute();
@@ -110,7 +110,7 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
+            .getFirewall()
             .updateOptions(options)
             .waitForCompletion(proxmox)
             .execute();
@@ -135,8 +135,8 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
+            .getFirewall()
+            .getIpSet()
             .getIndex()
             .execute();
     
@@ -166,8 +166,8 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
+            .getFirewall()
+            .getIpSet()
             .create(options)
             .execute();
     
@@ -186,8 +186,8 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
+            .getFirewall()
+            .getIpSet()
             .get("trusted-ips")
             .delete()
             .execute();
@@ -212,8 +212,8 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
+            .getFirewall()
+            .getIpSet()
             .get("trusted-ips")
             .getMembers()
             .execute();
@@ -247,8 +247,8 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
+            .getFirewall()
+            .getIpSet()
             .get("trusted-ips")
             .addMember(options)
             .execute();
@@ -266,7 +266,6 @@ try {
 try {
     PveQemuFirewallIpSetMemberCreateOptions options = 
             PveQemuFirewallIpSetMemberCreateOptions.builder()
-                    .cidr("192.168.1.0/24")
                     .comment("Internal network")
                     .build();
     
@@ -274,10 +273,9 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
-            .get("trusted-ips")
-            .addMember(options)
+            .getFirewall()
+            .getIpSet()
+            .addMember("trusted-ips", "192.168.1.0/24", options)
             .execute();
     
     System.out.println("IP range added to IP Set");
@@ -302,8 +300,8 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
+            .getFirewall()
+            .getIpSet()
             .get("trusted-ips")
             .updateMember("192.168.1.100", options)
             .execute();
@@ -323,10 +321,9 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .firewall()
-            .ipset()
-            .get("trusted-ips")
-            .deleteMember("192.168.1.100")
+            .getFirewall()
+            .getIpSet()
+            .deleteMember("trusted-ips", "192.168.1.100/32", null)
             .execute();
     
     System.out.println("IP removed from IP Set");
@@ -355,7 +352,7 @@ public void configureWebServerFirewall(Proxmox proxmox, String node, int vmid) {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
+                .getFirewall()
                 .updateOptions(options)
                 .waitForCompletion(proxmox)
                 .execute();
@@ -371,8 +368,8 @@ public void configureWebServerFirewall(Proxmox proxmox, String node, int vmid) {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
-                .ipset()
+                .getFirewall()
+                .getIpSet()
                 .create(ipsetOptions)
                 .execute();
         
@@ -401,7 +398,7 @@ public void configureDatabaseFirewall(Proxmox proxmox, String node, int vmid,
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
+                .getFirewall()
                 .updateOptions(options)
                 .waitForCompletion(proxmox)
                 .execute();
@@ -409,7 +406,6 @@ public void configureDatabaseFirewall(Proxmox proxmox, String node, int vmid,
         // Create IP set for database clients
         PveQemuFirewallIpSetCreateOptions ipsetOptions = 
                 PveQemuFirewallIpSetCreateOptions.builder()
-                        .name("db-clients")
                         .comment("Allowed database client IPs")
                         .build();
         
@@ -417,16 +413,15 @@ public void configureDatabaseFirewall(Proxmox proxmox, String node, int vmid,
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
-                .ipset()
-                .create(ipsetOptions)
+                .getFirewall()
+                .getIpSet()
+                .create("db-clients", ipsetOptions)
                 .execute();
         
         // Add allowed IPs
         for (String ip : allowedIPs) {
             PveQemuFirewallIpSetMemberCreateOptions memberOptions = 
                     PveQemuFirewallIpSetMemberCreateOptions.builder()
-                            .cidr(ip)
                             .comment("Database client")
                             .build();
             
@@ -434,10 +429,9 @@ public void configureDatabaseFirewall(Proxmox proxmox, String node, int vmid,
                     .get(node)
                     .getQemu()
                     .get(vmid)
-                    .firewall()
-                    .ipset()
-                    .get("db-clients")
-                    .addMember(memberOptions)
+                    .getFirewall()
+                    .getIpSet()
+                    .addMember("db-clients", ip, memberOptions)
                     .execute();
         }
         
@@ -472,7 +466,7 @@ public class FirewallManager {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
+                .getFirewall()
                 .updateOptions(options)
                 .waitForCompletion(proxmox)
                 .execute();
@@ -487,7 +481,7 @@ public class FirewallManager {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
+                .getFirewall()
                 .updateOptions(options)
                 .waitForCompletion(proxmox)
                 .execute();
@@ -506,8 +500,8 @@ public class FirewallManager {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
-                .ipset()
+                .getFirewall()
+                .getIpSet()
                 .create(options)
                 .execute();
     }
@@ -525,8 +519,8 @@ public class FirewallManager {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
-                .ipset()
+                .getFirewall()
+                .getIpSet()
                 .get(setName)
                 .addMember(options)
                 .execute();
@@ -539,10 +533,9 @@ public class FirewallManager {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
-                .ipset()
-                .get(setName)
-                .deleteMember(cidr)
+                .getFirewall()
+                .getIpSet()
+                .deleteMember(setName, cidr, null)
                 .execute();
     }
 }
@@ -591,7 +584,7 @@ public void testFirewallChange(Proxmox proxmox, String node, int vmid) {
                 .get(node)
                 .getQemu()
                 .get(vmid)
-                .firewall()
+                .getFirewall()
                 .getOptions()
                 .execute();
         

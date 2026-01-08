@@ -470,6 +470,7 @@ try {
             .get("pve-node-01")
             .getQemu()
             .get(100)
+            .getVnc()
             .getVncProxy()
             .execute();
     
