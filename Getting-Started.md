@@ -4,15 +4,34 @@ This guide will help you get up and running with Proxmox4J quickly.
 
 ## Prerequisites
 
-- Java 25 or higher
+- Java 21 or higher
 - A Proxmox VE server (version 9.x recommended)
 - API token for authentication
 
 ## Installation
 
-### Maven Central (Coming Soon)
+### Maven Central
 
-Maven Central publishing is in progress. This documentation will be updated once available.
+**Gradle**
+
+Add the dependency to your ```build.gradle```:
+
+```gradle
+dependencies {
+    implementation 'fr.freshperf:Proxmox4J:0.1.1'
+}
+```
+**Maven**
+
+Add the dependency:
+
+```xml
+<dependency>
+    <groupId>fr.freshperf</groupId>
+    <artifactId>Proxmox4J</artifactId>
+    <version>0.1.1</version>
+</dependency>
+```
 
 ## Creating Your First Client
 
