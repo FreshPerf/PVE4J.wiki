@@ -1,6 +1,6 @@
 # VM Management
 
-This guide covers comprehensive QEMU virtual machine management using Proxmox4J.
+This guide covers comprehensive QEMU virtual machine management using PVE4J.
 
 ## Table of Contents
 
@@ -17,7 +17,7 @@ This guide covers comprehensive QEMU virtual machine management using Proxmox4J.
 ### List VMs on a Specific Node
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.PveQemuIndex;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuIndex;
 import java.util.List;
 
 try {
@@ -39,7 +39,7 @@ try {
 ### List All VMs in Cluster
 
 ```java
-import fr.freshperf.proxmox4j.entities.cluster.resources.PveClusterResources;
+import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
 import java.util.List;
 
 try {
@@ -61,7 +61,7 @@ try {
 ### Get VM Status
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.PveQemuStatus;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuStatus;
 
 try {
     PveQemuStatus status = proxmox.getNodes()
@@ -84,7 +84,7 @@ try {
 ### Get VM Configuration
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.PveQemuConfig;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuConfig;
 
 try {
     PveQemuConfig config = proxmox.getNodes()
@@ -109,7 +109,7 @@ try {
 ### Start a VM
 
 ```java
-import fr.freshperf.proxmox4j.entities.PveTask;
+import fr.freshperf.pve4j.entities.PveTask;
 
 try {
     // Simple start
@@ -275,13 +275,13 @@ try {
 ### Update VM Configuration (Asynchronous)
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.PveQemuConfigUpdateOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuConfigUpdateOptions;
 
 try {
     PveQemuConfigUpdateOptions options = PveQemuConfigUpdateOptions.builder()
             .memory(4096)
             .cores(4)
-            .description("Updated via Proxmox4J")
+            .description("Updated via PVE4J")
             .build();
     
     PveTask task = proxmox.getNodes()
@@ -342,7 +342,7 @@ try {
 ### Clone with Options
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.PveQemuCloneOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuCloneOptions;
 
 try {
     PveQemuCloneOptions options = PveQemuCloneOptions.builder()
@@ -437,7 +437,7 @@ try {
 ### Resize with Options
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.PveQemuResizeOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuResizeOptions;
 
 try {
     PveQemuResizeOptions options = PveQemuResizeOptions.builder()
@@ -463,7 +463,7 @@ try {
 ### Get VNC Proxy Information
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.PveQemuVmVncProxy;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuVmVncProxy;
 
 try {
     PveQemuVmVncProxy vnc = proxmox.getNodes()

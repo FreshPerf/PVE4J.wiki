@@ -1,6 +1,6 @@
 # Request API
 
-This guide explains the fluent request API in Proxmox4J.
+This guide explains the fluent request API in PVE4J.
 
 ## Table of Contents
 
@@ -11,7 +11,7 @@ This guide explains the fluent request API in Proxmox4J.
 
 ## ProxmoxRequest
 
-All Proxmox4J API calls return a `ProxmoxRequest<T>` object, which provides a fluent interface for configuring and executing requests.
+All PVE4J API calls return a `ProxmoxRequest<T>` object, which provides a fluent interface for configuring and executing requests.
 
 ### Basic Structure
 
@@ -60,7 +60,7 @@ PveVersion version = versionRequest.execute();
 
 ## Retry Configuration
 
-Proxmox4J supports automatic retries for transient failures.
+PVE4J supports automatic retries for transient failures.
 
 ### Basic Retry
 
@@ -94,7 +94,7 @@ Retries are automatically triggered for:
 
 ## Task Transformers
 
-For operations that return tasks, Proxmox4J provides transformation options.
+For operations that return tasks, PVE4J provides transformation options.
 
 ### Wait for Completion
 
@@ -166,7 +166,7 @@ proxmox.getNodes()
 You can also wait for a task after execution using the static method:
 
 ```java
-import fr.freshperf.proxmox4j.request.ProxmoxRequest;
+import fr.freshperf.pve4j.request.ProxmoxRequest;
 
 PveTask task = vm.start().execute();
 

@@ -1,6 +1,6 @@
 # Authentication
 
-This guide covers authentication methods and API token management in Proxmox4J.
+This guide covers authentication methods and API token management in PVE4J.
 
 ## Table of Contents
 
@@ -13,7 +13,7 @@ This guide covers authentication methods and API token management in Proxmox4J.
 
 ## API Tokens
 
-API tokens are the recommended authentication method for Proxmox4J. They provide:
+API tokens are the recommended authentication method for PVE4J. They provide:
 
 - Secure, token-based authentication
 - Fine-grained permission control
@@ -93,7 +93,7 @@ pveum acl modify / -token 'root@pam!readonly' -role PVEAuditor
 ### Basic Usage
 
 ```java
-import fr.freshperf.proxmox4j.Proxmox;
+import fr.freshperf.pve4j.Proxmox;
 
 Proxmox proxmox = Proxmox.create(
     "pve.example.com",
@@ -256,13 +256,13 @@ Use dedicated secret management:
 
 ## Password Authentication
 
-Proxmox4J supports username/password authentication through the `createWithPassword()` method. This creates a client that authenticates using a ticket obtained from the Proxmox API.
+PVE4J supports username/password authentication through the `createWithPassword()` method. This creates a client that authenticates using a ticket obtained from the Proxmox API.
 
 ### Basic Password Authentication
 
 ```java
-import fr.freshperf.proxmox4j.Proxmox;
-import fr.freshperf.proxmox4j.SecurityConfig;
+import fr.freshperf.pve4j.Proxmox;
+import fr.freshperf.pve4j.SecurityConfig;
 
 try {
     // With default PAM realm and secure settings
@@ -332,7 +332,7 @@ For more control over the authentication process, you can manually request a tic
 ### Get Authentication Ticket
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessTicket;
+import fr.freshperf.pve4j.entities.access.PveAccessTicket;
 
 try {
     PveAccessTicket ticket = proxmox.getAccess()
@@ -544,4 +544,4 @@ public class TokenManager {
 - [Client Configuration](Client-Configuration) - Configure Proxmox client
 - [Security Configuration](Security-Configuration) - SSL/TLS settings
 - [Access Control](Access-Control) - User and permission management
-- [Getting Started](Getting-Started) - Start using Proxmox4J
+- [Getting Started](Getting-Started) - Start using PVE4J

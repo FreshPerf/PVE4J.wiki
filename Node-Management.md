@@ -1,6 +1,6 @@
 # Node Management
 
-This guide covers node-specific operations in Proxmox4J.
+This guide covers node-specific operations in PVE4J.
 
 ## Table of Contents
 
@@ -14,7 +14,7 @@ This guide covers node-specific operations in Proxmox4J.
 ### List All Nodes in Cluster
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.PveNodesIndex;
+import fr.freshperf.pve4j.entities.nodes.PveNodesIndex;
 import java.util.List;
 
 try {
@@ -40,7 +40,7 @@ try {
 ### Get Node Status
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.PveNodeStatus;
+import fr.freshperf.pve4j.entities.nodes.node.PveNodeStatus;
 
 try {
     PveNodeStatus status = proxmox.getNodes()
@@ -63,7 +63,7 @@ try {
 ### Get Node Version
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.PveNodeVersion;
+import fr.freshperf.pve4j.entities.nodes.node.PveNodeVersion;
 
 try {
     PveNodeVersion version = proxmox.getNodes()
@@ -83,7 +83,7 @@ try {
 ### Get Node Index
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.PveNodeIndex;
+import fr.freshperf.pve4j.entities.nodes.node.PveNodeIndex;
 import java.util.List;
 
 try {

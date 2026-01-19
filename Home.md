@@ -1,6 +1,6 @@
-# Proxmox4J Wiki
+# PVE4J Wiki
 
-Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides and references for using Proxmox4J to manage your Proxmox Virtual Environment.
+Welcome to the PVE4J documentation. This wiki provides comprehensive guides and references for using PVE4J to manage your Proxmox Virtual Environment.
 
 ## Table of Contents
 
@@ -33,13 +33,13 @@ Welcome to the Proxmox4J documentation. This wiki provides comprehensive guides 
 
 ## Quick Links
 
-- [GitHub Repository](https://github.com/FreshPerf/Proxmox4J)
-- [Issue Tracker](https://github.com/FreshPerf/Proxmox4J/issues)
+- [GitHub Repository](https://github.com/FreshPerf/PVE4J)
+- [Issue Tracker](https://github.com/FreshPerf/PVE4J/issues)
 - [Proxmox VE API Documentation](https://pve.proxmox.com/pve-docs/api-viewer/)
 
 ## About This Library
 
-Proxmox4J is an open-source Java library that provides a modern, fluent interface for the Proxmox VE API. It is currently in active development, with core functionality fully implemented and additional features being added regularly.
+PVE4J is an open-source Java library that provides a modern, fluent interface for the Proxmox VE API. It is currently in active development, with core functionality fully implemented and additional features being added regularly.
 
 ### Current Status
 
@@ -54,9 +54,9 @@ Some advanced features are still being developed. Check the implementation statu
 
 ## Contributing
 
-We welcome contributions! Please see the [Contributing Guide](Contributing) for details on how to help improve Proxmox4J.
+We welcome contributions! Please see the [Contributing Guide](Contributing) for details on how to help improve PVE4J.
 
 ## License
 
-Proxmox4J is licensed under the GNU General Public License v3.0.
+PVE4J is licensed under the GNU General Public License v3.0.
 

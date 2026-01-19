@@ -1,6 +1,6 @@
 # Access Control
 
-This guide covers user, group, role, and permission management in Proxmox4J.
+This guide covers user, group, role, and permission management in PVE4J.
 
 ## Table of Contents
 
@@ -16,7 +16,7 @@ This guide covers user, group, role, and permission management in Proxmox4J.
 ### List All Users
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessUser;
+import fr.freshperf.pve4j.entities.access.PveAccessUser;
 import java.util.List;
 
 try {
@@ -62,7 +62,7 @@ try {
 ### List All Groups
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessGroup;
+import fr.freshperf.pve4j.entities.access.PveAccessGroup;
 import java.util.List;
 
 try {
@@ -104,7 +104,7 @@ try {
 ### List All Roles
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessRole;
+import fr.freshperf.pve4j.entities.access.PveAccessRole;
 import java.util.List;
 
 try {
@@ -145,7 +145,7 @@ try {
 ### List ACL Entries
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessAcl;
+import fr.freshperf.pve4j.entities.access.PveAccessAcl;
 import java.util.List;
 
 try {
@@ -207,7 +207,7 @@ public List<PveAccessAcl> getAclForUser(Proxmox proxmox, String userid)
 ### Get Access Index
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessIndex;
+import fr.freshperf.pve4j.entities.access.PveAccessIndex;
 import java.util.List;
 
 try {
@@ -228,7 +228,7 @@ try {
 For username/password authentication (alternative to API tokens):
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessTicket;
+import fr.freshperf.pve4j.entities.access.PveAccessTicket;
 
 try {
     PveAccessTicket ticket = proxmox.getAccess()
@@ -246,7 +246,7 @@ try {
 ### List Authentication Domains
 
 ```java
-import fr.freshperf.proxmox4j.entities.access.PveAccessDomain;
+import fr.freshperf.pve4j.entities.access.PveAccessDomain;
 import java.util.List;
 
 try {

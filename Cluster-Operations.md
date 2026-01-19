@@ -1,6 +1,6 @@
 # Cluster Operations
 
-This guide covers cluster-wide operations in Proxmox4J.
+This guide covers cluster-wide operations in PVE4J.
 
 ## Table of Contents
 
@@ -15,7 +15,7 @@ This guide covers cluster-wide operations in Proxmox4J.
 ### Get Cluster Index
 
 ```java
-import fr.freshperf.proxmox4j.entities.cluster.PveClusterIndex;
+import fr.freshperf.pve4j.entities.cluster.PveClusterIndex;
 import java.util.List;
 
 try {
@@ -34,7 +34,7 @@ try {
 ### Get Cluster Status
 
 ```java
-import fr.freshperf.proxmox4j.entities.cluster.PveClusterStatus;
+import fr.freshperf.pve4j.entities.cluster.PveClusterStatus;
 import java.util.List;
 
 try {
@@ -58,7 +58,7 @@ try {
 ### List All Resources
 
 ```java
-import fr.freshperf.proxmox4j.entities.cluster.resources.PveClusterResources;
+import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
 import java.util.List;
 
 try {

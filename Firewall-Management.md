@@ -1,6 +1,6 @@
 # Firewall Management
 
-This guide covers VM firewall configuration and IP Set management in Proxmox4J.
+This guide covers VM firewall configuration and IP Set management in PVE4J.
 
 ## Table of Contents
 
@@ -14,7 +14,7 @@ This guide covers VM firewall configuration and IP Set management in Proxmox4J.
 ### Get Firewall Options
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.firewall.PveQemuFirewallOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.PveQemuFirewallOptions;
 
 try {
     PveQemuFirewallOptions options = proxmox.getNodes()
@@ -44,8 +44,8 @@ try {
 ### Update Firewall Options
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.firewall.PveQemuFirewallOptionsUpdate;
-import fr.freshperf.proxmox4j.entities.PveTask;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.PveQemuFirewallOptionsUpdate;
+import fr.freshperf.pve4j.entities.PveTask;
 
 try {
     PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
@@ -127,7 +127,7 @@ try {
 ### List IP Sets
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSet;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSet;
 import java.util.List;
 
 try {
@@ -154,7 +154,7 @@ try {
 ### Create IP Set
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetCreateOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetCreateOptions;
 
 try {
     PveQemuFirewallIpSetCreateOptions options = PveQemuFirewallIpSetCreateOptions.builder()
@@ -204,7 +204,7 @@ try {
 ### List IP Set Members
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMember;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMember;
 import java.util.List;
 
 try {
@@ -234,7 +234,7 @@ try {
 ### Add IP to IP Set
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMemberCreateOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMemberCreateOptions;
 
 try {
     PveQemuFirewallIpSetMemberCreateOptions options = 
@@ -288,7 +288,7 @@ try {
 ### Update IP Set Member
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMemberUpdateOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMemberUpdateOptions;
 
 try {
     PveQemuFirewallIpSetMemberUpdateOptions options = 

@@ -1,6 +1,6 @@
 # Task Handling
 
-Proxmox operations often involve long-running tasks. This guide explains how to work with tasks in Proxmox4J.
+Proxmox operations often involve long-running tasks. This guide explains how to work with tasks in PVE4J.
 
 ## Understanding Proxmox Tasks
 
@@ -16,7 +16,7 @@ When you perform operations like starting a VM, cloning, or resizing disks, Prox
 Operations that create tasks return a `PveTask` object:
 
 ```java
-import fr.freshperf.proxmox4j.entities.PveTask;
+import fr.freshperf.pve4j.entities.PveTask;
 
 PveTask task = proxmox.getNodes()
         .get("pve-node-01")
@@ -34,7 +34,7 @@ System.out.println("Node: " + task.getNode());
 ### Get Current Task Status
 
 ```java
-import fr.freshperf.proxmox4j.entities.PveTaskStatus;
+import fr.freshperf.pve4j.entities.PveTaskStatus;
 
 try {
     PveTask task = vm.start().execute();
@@ -118,7 +118,7 @@ PveTask task = proxmox.getNodes()
 You can also wait for task completion after execution using the static helper:
 
 ```java
-import fr.freshperf.proxmox4j.request.ProxmoxRequest;
+import fr.freshperf.pve4j.request.ProxmoxRequest;
 
 // Fire and forget, then wait later
 PveTask task = vm.start().execute();

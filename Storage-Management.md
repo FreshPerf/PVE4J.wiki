@@ -1,6 +1,6 @@
 # Storage Management
 
-This guide covers storage management operations in Proxmox4J.
+This guide covers storage management operations in PVE4J.
 
 ## Table of Contents
 
@@ -15,7 +15,7 @@ This guide covers storage management operations in Proxmox4J.
 ### List Storage on a Specific Node
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.storage.PveStorageIndex;
+import fr.freshperf.pve4j.entities.nodes.node.storage.PveStorageIndex;
 import java.util.List;
 
 try {
@@ -40,7 +40,7 @@ try {
 ### List All Storage in Cluster
 
 ```java
-import fr.freshperf.proxmox4j.entities.cluster.resources.PveClusterResources;
+import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
 import java.util.List;
 
 try {
@@ -73,7 +73,7 @@ try {
 ### Get Storage Status
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.storage.PveStorageStatus;
+import fr.freshperf.pve4j.entities.nodes.node.storage.PveStorageStatus;
 
 try {
     PveStorageStatus status = proxmox.getNodes()
@@ -104,7 +104,7 @@ try {
 ### Get Storage Content
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.storage.PveStorageContent;
+import fr.freshperf.pve4j.entities.nodes.node.storage.PveStorageContent;
 import java.util.List;
 
 try {
@@ -139,7 +139,7 @@ try {
 ### Get RRD Statistics
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.storage.PveStorageRrd;
+import fr.freshperf.pve4j.entities.nodes.node.storage.PveStorageRrd;
 
 try {
     PveStorageRrd rrd = proxmox.getNodes()

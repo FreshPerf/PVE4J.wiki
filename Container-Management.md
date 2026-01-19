@@ -1,6 +1,6 @@
 # Container Management
 
-This guide covers LXC container management using Proxmox4J.
+This guide covers LXC container management using PVE4J.
 
 ## Table of Contents
 
@@ -15,7 +15,7 @@ This guide covers LXC container management using Proxmox4J.
 ### List Containers on a Specific Node
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.lxc.PveLxcIndex;
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcIndex;
 import java.util.List;
 
 try {
@@ -37,7 +37,7 @@ try {
 ### List All Containers in Cluster
 
 ```java
-import fr.freshperf.proxmox4j.entities.cluster.resources.PveClusterResources;
+import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
 import java.util.List;
 
 try {
@@ -63,7 +63,7 @@ try {
 ### Get Container Status
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.lxc.PveLxcStatus;
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcStatus;
 
 try {
     PveLxcStatus status = proxmox.getNodes()
@@ -87,7 +87,7 @@ try {
 ### Get Container Configuration
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.node.lxc.PveLxcConfig;
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcConfig;
 
 try {
     PveLxcConfig config = proxmox.getNodes()
@@ -345,7 +345,7 @@ try {
 
 ### Key Differences
 
-LXC containers in Proxmox4J currently return `JsonObject` for lifecycle operations instead of `PveTask` objects. This is because container operations typically complete quickly and don't require task monitoring.
+LXC containers in PVE4J currently return `JsonObject` for lifecycle operations instead of `PveTask` objects. This is because container operations typically complete quickly and don't require task monitoring.
 
 **VM Operations** (with tasks):
 ```java
@@ -532,7 +532,7 @@ Current limitations in the LXC implementation:
 3. Snapshot operations are not yet supported
 4. Backup/restore operations are planned
 
-These features are planned for future releases. Check the [GitHub repository](https://github.com/FreshPerf/Proxmox4J) for updates.
+These features are planned for future releases. Check the [GitHub repository](https://github.com/FreshPerf/PVE4J) for updates.
 
 ## Next Steps
 

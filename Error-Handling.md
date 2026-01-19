@@ -1,6 +1,6 @@
 # Error Handling
 
-This guide covers error handling strategies and best practices in Proxmox4J.
+This guide covers error handling strategies and best practices in PVE4J.
 
 ## Table of Contents
 
@@ -13,14 +13,14 @@ This guide covers error handling strategies and best practices in Proxmox4J.
 
 ## Exception Types
 
-Proxmox4J operations can throw two main types of exceptions:
+PVE4J operations can throw two main types of exceptions:
 
 ### ProxmoxAPIError
 
 The primary exception type for API-related errors.
 
 ```java
-import fr.freshperf.proxmox4j.throwable.ProxmoxAPIError;
+import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 
 try {
     // API operation

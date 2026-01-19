@@ -1,6 +1,6 @@
 # Client Configuration
 
-This guide covers how to configure the Proxmox4J client for different environments and security requirements.
+This guide covers how to configure the PVE4J client for different environments and security requirements.
 
 ## Basic Client Creation
 
@@ -9,7 +9,7 @@ This guide covers how to configure the Proxmox4J client for different environmen
 The simplest way to create a client with an API token:
 
 ```java
-import fr.freshperf.proxmox4j.Proxmox;
+import fr.freshperf.pve4j.Proxmox;
 
 Proxmox proxmox = Proxmox.create(
     "pve.example.com",  // Proxmox host
@@ -25,8 +25,8 @@ This uses the default secure configuration with full SSL/TLS verification.
 For username/password authentication:
 
 ```java
-import fr.freshperf.proxmox4j.Proxmox;
-import fr.freshperf.proxmox4j.throwable.ProxmoxAPIError;
+import fr.freshperf.pve4j.Proxmox;
+import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 
 try {
     // With default PAM realm
@@ -55,7 +55,7 @@ The `createWithPassword()` method authenticates with Proxmox and stores the sess
 
 ## Security Configuration
 
-Proxmox4J provides flexible security configuration through the `SecurityConfig` class.
+PVE4J provides flexible security configuration through the `SecurityConfig` class.
 
 ### Default Secure Configuration
 
@@ -77,7 +77,7 @@ This configuration:
 For development environments with self-signed certificates:
 
 ```java
-import fr.freshperf.proxmox4j.SecurityConfig;
+import fr.freshperf.pve4j.SecurityConfig;
 
 Proxmox proxmox = Proxmox.create(
     "192.168.1.100",
@@ -155,7 +155,7 @@ Common ports:
 
 ### Protocol
 
-Proxmox4J always uses HTTPS. The protocol is automatically added to the host.
+PVE4J always uses HTTPS. The protocol is automatically added to the host.
 
 ## Environment-Specific Configurations
 
@@ -293,7 +293,7 @@ public class ProxmoxManager {
 
 ## HTTP Client Configuration
 
-Proxmox4J uses Java's built-in `HttpClient` under the hood. The client is automatically configured with:
+PVE4J uses Java's built-in `HttpClient` under the hood. The client is automatically configured with:
 
 - Connection timeout: Default system timeout
 - Request timeout: No timeout (long-running tasks are supported)

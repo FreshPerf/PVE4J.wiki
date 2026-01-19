@@ -1,6 +1,6 @@
-# Getting Started with Proxmox4J
+# Getting Started with PVE4J
 
-This guide will help you get up and running with Proxmox4J quickly.
+This guide will help you get up and running with PVE4J quickly.
 
 ## Prerequisites
 
@@ -18,7 +18,7 @@ Add the dependency to your ```build.gradle```:
 
 ```gradle
 dependencies {
-    implementation 'fr.freshperf:Proxmox4J:0.1.1'
+    implementation 'fr.freshperf:PVE4J:0.1.1'
 }
 ```
 **Maven**
@@ -28,7 +28,7 @@ Add the dependency:
 ```xml
 <dependency>
     <groupId>fr.freshperf</groupId>
-    <artifactId>Proxmox4J</artifactId>
+    <artifactId>PVE4J</artifactId>
     <version>0.1.1</version>
 </dependency>
 ```
@@ -37,7 +37,7 @@ Add the dependency:
 
 ### Step 1: Generate an API Token
 
-Before using Proxmox4J, you need to create an API token in Proxmox:
+Before using PVE4J, you need to create an API token in Proxmox:
 
 1. Log in to your Proxmox web interface
 2. Navigate to **Datacenter** → **Permissions** → **API Tokens**
@@ -46,13 +46,13 @@ Before using Proxmox4J, you need to create an API token in Proxmox:
 
 ### Step 2: Initialize the Client
 
-Proxmox4J supports two authentication methods: API tokens (recommended) and username/password.
+PVE4J supports two authentication methods: API tokens (recommended) and username/password.
 
 #### Using API Token (Recommended)
 
 ```java
-import fr.freshperf.proxmox4j.Proxmox;
-import fr.freshperf.proxmox4j.SecurityConfig;
+import fr.freshperf.pve4j.Proxmox;
+import fr.freshperf.pve4j.SecurityConfig;
 
 public class ProxmoxExample {
     public static void main(String[] args) {
@@ -77,9 +77,9 @@ public class ProxmoxExample {
 #### Using Username/Password
 
 ```java
-import fr.freshperf.proxmox4j.Proxmox;
-import fr.freshperf.proxmox4j.SecurityConfig;
-import fr.freshperf.proxmox4j.throwable.ProxmoxAPIError;
+import fr.freshperf.pve4j.Proxmox;
+import fr.freshperf.pve4j.SecurityConfig;
+import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 
 public class ProxmoxExample {
     public static void main(String[] args) {
@@ -113,9 +113,9 @@ public class ProxmoxExample {
 Let's retrieve the Proxmox version:
 
 ```java
-import fr.freshperf.proxmox4j.Proxmox;
-import fr.freshperf.proxmox4j.entities.PveVersion;
-import fr.freshperf.proxmox4j.throwable.ProxmoxAPIError;
+import fr.freshperf.pve4j.Proxmox;
+import fr.freshperf.pve4j.entities.PveVersion;
+import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 
 public class GetVersion {
     public static void main(String[] args) {
@@ -139,7 +139,7 @@ public class GetVersion {
 ### List All Nodes
 
 ```java
-import fr.freshperf.proxmox4j.entities.nodes.PveNodesIndex;
+import fr.freshperf.pve4j.entities.nodes.PveNodesIndex;
 import java.util.List;
 
 try {
@@ -159,7 +159,7 @@ try {
 ### List All VMs in Cluster
 
 ```java
-import fr.freshperf.proxmox4j.entities.cluster.resources.PveClusterResources;
+import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
 import java.util.List;
 
 try {
@@ -182,7 +182,7 @@ try {
 ### Start a Virtual Machine
 
 ```java
-import fr.freshperf.proxmox4j.entities.PveTask;
+import fr.freshperf.pve4j.entities.PveTask;
 
 try {
     PveTask task = proxmox.getNodes()
@@ -266,6 +266,6 @@ If you get 401 Unauthorized errors:
 
 ## Support
 
-- [GitHub Issues](https://github.com/FreshPerf/Proxmox4J/issues)
+- [GitHub Issues](https://github.com/FreshPerf/PVE4J/issues)
 - [Proxmox VE Documentation](https://pve.proxmox.com/wiki/Main_Page)
 - [API Reference](https://pve.proxmox.com/pve-docs/api-viewer/)

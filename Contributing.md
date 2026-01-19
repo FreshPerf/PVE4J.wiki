@@ -1,6 +1,6 @@
-# Contributing to Proxmox4J
+# Contributing to PVE4J
 
-Thank you for your interest in contributing to Proxmox4J! This guide will help you get started.
+Thank you for your interest in contributing to PVE4J! This guide will help you get started.
 
 ## Table of Contents
 
@@ -26,14 +26,14 @@ Thank you for your interest in contributing to Proxmox4J! This guide will help y
 2. Clone your fork:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Proxmox4J.git
-cd Proxmox4J
+git clone https://github.com/YOUR_USERNAME/PVE4J.git
+cd PVE4J
 ```
 
 3. Add upstream remote:
 
 ```bash
-git remote add upstream https://github.com/FreshPerf/Proxmox4J.git
+git remote add upstream https://github.com/FreshPerf/PVE4J.git
 ```
 
 ## Development Setup
@@ -359,8 +359,8 @@ We particularly welcome contributions in these areas:
 
 ## Getting Help
 
-- **Questions**: Open a [GitHub Discussion](https://github.com/FreshPerf/Proxmox4J/discussions)
-- **Bugs**: Create an [Issue](https://github.com/FreshPerf/Proxmox4J/issues)
+- **Questions**: Open a [GitHub Discussion](https://github.com/FreshPerf/PVE4J/discussions)
+- **Bugs**: Create an [Issue](https://github.com/FreshPerf/PVE4J/issues)
 - **Chat**: Join our community on [Discord](http://discord.freshperf.fr/)
 
 ## License
@@ -374,4 +374,4 @@ Contributors are recognized in:
 - Release notes
 - Project README
 
-Thank you for contributing to Proxmox4J!
+Thank you for contributing to PVE4J!
