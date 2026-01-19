@@ -16,9 +16,13 @@ Welcome to the PVE4J documentation. This wiki provides comprehensive guides and 
 
 ### Virtual Machine Management
 - [VM Management](VM-Management) - Complete guide to QEMU VM operations
+- [Snapshot Management](Snapshot-Management) - VM snapshot operations
 
 ### Container Management
 - [Container Management](Container-Management) - LXC container operations
+
+### Resource Pools
+- [Pool Management](Pool-Management) - Resource pool operations
 
 ### Cluster and Infrastructure
 - [Cluster Operations](Cluster-Operations) - Cluster-wide operations

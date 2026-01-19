@@ -11,6 +11,7 @@ This guide covers comprehensive QEMU virtual machine management using PVE4J.
 - [Cloning VMs](#cloning-vms)
 - [Disk Management](#disk-management)
 - [VNC Access](#vnc-access)
+- [Snapshots](#snapshots)
 
 ## Listing VMs
 
@@ -483,6 +484,62 @@ try {
 }
 ```
 
+## Snapshots
+
+For detailed snapshot management, see the [Snapshot Management](Snapshot-Management) guide.
+
+### Quick Example - Create and List Snapshots
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshot;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshotCreateOptions;
+import java.util.List;
+
+try {
+    // Create a snapshot
+    PveQemuSnapshotCreateOptions options = PveQemuSnapshotCreateOptions.builder()
+            .description("Pre-upgrade backup")
+            .vmstate(false)
+            .build();
+    
+    proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .getSnapshots()
+            .create("backup-snap", options)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    // List all snapshots
+    List<PveQemuSnapshot> snapshots = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .getSnapshots()
+            .list()
+            .execute();
+    
+    for (PveQemuSnapshot snap : snapshots) {
+        System.out.println("Snapshot: " + snap.getName());
+    }
+    
+    // Rollback to a snapshot
+    proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .getSnapshots()
+            .get("backup-snap")
+            .rollback(true)  // Auto-start after rollback
+            .waitForCompletion(proxmox)
+            .execute();
+    
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
 ## Best Practices
 
 ### 1. Always Handle Exceptions
@@ -546,6 +603,7 @@ if ("stopped".equals(status.getStatus())) {
 
 ## Next Steps
 
+- [Snapshot Management](Snapshot-Management) - Complete snapshot guide
 - [VM Configuration](VM-Configuration) - Advanced configuration options
 - [VM Cloning](VM-Cloning) - Detailed cloning guide
 - [Task Handling](Task-Handling) - Working with asynchronous tasks
