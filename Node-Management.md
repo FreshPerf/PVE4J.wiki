@@ -48,17 +48,113 @@ try {
             .getStatus()
             .execute();
     
-    System.out.println("CPU: " + status.getCpu());
-    System.out.println("Memory Total: " + status.getMemory().getTotal());
-    System.out.println("Memory Used: " + status.getMemory().getUsed());
-    System.out.println("Memory Free: " + status.getMemory().getFree());
+    System.out.println("PVE Version: " + status.getPveversion());
+    System.out.println("CPU Usage: " + status.getCpu());
     System.out.println("Uptime: " + status.getUptime());
-    System.out.println("Load Average: " + status.getLoadavg());
+    System.out.println("Load Average: " + String.join(", ", status.getLoadavg()));
     
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
+
+The `PveNodeStatus` object contains several nested objects described below.
+
+#### Memory (`PveNodeMemory`)
+
+```java
+PveNodeMemory memory = status.getMemory();
+System.out.println("Total: " + memory.getTotal());
+System.out.println("Used:  " + memory.getUsed());
+System.out.println("Free:  " + memory.getFree());
+System.out.println("Available: " + memory.getAvailable());
+```
+
+| Method | Return type | Description |
+|---|---|---|
+| `getTotal()` | `long` | Total memory in bytes |
+| `getUsed()` | `long` | Used memory in bytes |
+| `getFree()` | `long` | Free memory in bytes |
+| `getAvailable()` | `long` | Available memory in bytes |
+
+#### Swap (`PveNodeSwap`)
+
+```java
+PveNodeSwap swap = status.getSwap();
+System.out.println("Total: " + swap.getTotal());
+System.out.println("Used:  " + swap.getUsed());
+System.out.println("Free:  " + swap.getFree());
+```
+
+| Method | Return type | Description |
+|---|---|---|
+| `getTotal()` | `long` | Total swap in bytes |
+| `getUsed()` | `long` | Used swap in bytes |
+| `getFree()` | `long` | Free swap in bytes |
+
+#### Root Filesystem (`PveNodeRootfs`)
+
+```java
+PveNodeRootfs rootfs = status.getRootfs();
+System.out.println("Total: " + rootfs.getTotal());
+System.out.println("Used:  " + rootfs.getUsed());
+System.out.println("Free:  " + rootfs.getFree());
+System.out.println("Avail: " + rootfs.getAvail());
+```
+
+| Method | Return type | Description |
+|---|---|---|
+| `getTotal()` | `long` | Total root filesystem size in bytes |
+| `getUsed()` | `long` | Used bytes on root filesystem |
+| `getFree()` | `long` | Free bytes on root filesystem |
+| `getAvail()` | `long` | Available bytes on root filesystem |
+
+#### CPU Info (`PveNodeCpuInfo`)
+
+```java
+PveNodeCpuInfo cpuinfo = status.getCpuinfo();
+System.out.println("Model:   " + cpuinfo.getModel());
+System.out.println("Cores:   " + cpuinfo.getCores());
+System.out.println("CPUs:    " + cpuinfo.getCpus());
+System.out.println("Sockets: " + cpuinfo.getSockets());
+```
+
+| Method | Return type | Description |
+|---|---|---|
+| `getModel()` | `String` | CPU model name |
+| `getCores()` | `int` | Number of physical cores |
+| `getCpus()` | `int` | Number of logical threads |
+| `getSockets()` | `int` | Number of CPU sockets |
+
+#### Boot Info (`PveNodeBootInfo`)
+
+```java
+PveNodeBootInfo bootInfo = status.getBootInfo();
+System.out.println("Mode: " + bootInfo.getMode());
+System.out.println("Secure Boot: " + bootInfo.getSecureboot());
+```
+
+| Method | Return type | Description |
+|---|---|---|
+| `getMode()` | `String` | Boot firmware mode (`"efi"` or `"legacy-bios"`) |
+| `getSecureboot()` | `Boolean` | Whether secure boot is enabled (only applicable for EFI mode) |
+
+#### Current Kernel (`PveNodeCurrentKernel`)
+
+```java
+PveNodeCurrentKernel kernel = status.getCurrentKernel();
+System.out.println("Sysname: " + kernel.getSysname());
+System.out.println("Release: " + kernel.getRelease());
+System.out.println("Version: " + kernel.getVersion());
+System.out.println("Machine: " + kernel.getMachine());
+```
+
+| Method | Return type | Description |
+|---|---|---|
+| `getSysname()` | `String` | OS kernel name (e.g. `"Linux"`) |
+| `getRelease()` | `String` | OS kernel release (e.g. `"6.8.0"`) |
+| `getVersion()` | `String` | OS kernel version with build info |
+| `getMachine()` | `String` | Hardware architecture type |
 
 ### Get Node Version
 
@@ -293,4 +389,3 @@ public void monitorAllNodes(Proxmox proxmox) {
 - [VM Management](VM-Management) - Managing VMs on nodes
 - [Container Management](Container-Management) - Managing containers on nodes
 - [Storage Management](Storage-Management) - Node storage operations
-
