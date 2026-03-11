@@ -10,28 +10,7 @@ This guide will help you get up and running with PVE4J quickly.
 
 ## Installation
 
-### Maven Central
-
-**Gradle**
-
-Add the dependency to your ```build.gradle```:
-
-```gradle
-dependencies {
-    implementation 'fr.freshperf:PVE4J:0.1.1'
-}
-```
-**Maven**
-
-Add the dependency:
-
-```xml
-<dependency>
-    <groupId>fr.freshperf</groupId>
-    <artifactId>PVE4J</artifactId>
-    <version>0.1.1</version>
-</dependency>
-```
+Please refer to the [latest release](https://github.com/FreshPerf/PVE4J/releases) to use the dependency using Maven or Gradle.
 
 ## Creating Your First Client
 
