@@ -1,159 +1,250 @@
-# Getting Started
+# Getting Started with PVE4J
 
-This page is the fastest way to get a working PVE4J client and make your first real calls.
+This guide will help you get up and running with PVE4J quickly.
 
 ## Prerequisites
 
-- Java 21 or newer
-- Access to a Proxmox VE host
-- Either an API token or a username/password account with the right permissions
+- Java 21 or higher
+- A Proxmox VE server (version 9.x recommended)
+- API token for authentication
 
 ## Installation
 
-### Gradle
+Please refer to the [latest release](https://github.com/FreshPerf/PVE4J/releases) to use the dependency using Maven or Gradle.
 
-```groovy
-dependencies {
-    implementation 'fr.freshperf:PVE4J:0.1.3'
-}
-```
+## Creating Your First Client
 
-### Maven
+### Step 1: Generate an API Token
 
-```xml
-<dependency>
-    <groupId>fr.freshperf</groupId>
-    <artifactId>PVE4J</artifactId>
-    <version>0.1.3</version>
-</dependency>
-```
+Before using PVE4J, you need to create an API token in Proxmox:
 
-## Create a Client
+1. Log in to your Proxmox web interface
+2. Navigate to **Datacenter** → **Permissions** → **API Tokens**
+3. Click **Add** to create a new token
+4. Note down the token ID and secret (format: `USER@REALM!TOKENID=SECRET`)
 
-Use the lowercase package name used by the source code:
+### Step 2: Initialize the Client
+
+PVE4J supports two authentication methods: API tokens (recommended) and username/password.
+
+#### Using API Token (Recommended)
 
 ```java
 import fr.freshperf.pve4j.Proxmox;
 import fr.freshperf.pve4j.SecurityConfig;
+
+public class ProxmoxExample {
+    public static void main(String[] args) {
+        // For production with valid SSL certificate
+        Proxmox proxmox = Proxmox.create(
+            "pve.example.com",
+            8006,
+            "root@pam!mytoken=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+        );
+        
+        // For development with self-signed certificate
+        Proxmox proxmoxDev = Proxmox.create(
+            "192.168.1.100",
+            8006,
+            "root@pam!mytoken=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+            SecurityConfig.insecure()
+        );
+    }
+}
 ```
 
-### API Token
-
-API tokens are the recommended option for automation.
+#### Using Username/Password
 
 ```java
-Proxmox proxmox = Proxmox.create(
-    "pve.example.com",
-    8006,
-    System.getenv("PROXMOX_API_TOKEN")
-);
+import fr.freshperf.pve4j.Proxmox;
+import fr.freshperf.pve4j.SecurityConfig;
+import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 
-Proxmox proxmoxLab = Proxmox.create(
-    "192.168.1.20",
-    8006,
-    System.getenv("PROXMOX_API_TOKEN"),
-    SecurityConfig.insecure()
-);
+public class ProxmoxExample {
+    public static void main(String[] args) {
+        try {
+            // Simple authentication with default PAM realm
+            Proxmox proxmox = Proxmox.createWithPassword(
+                "pve.example.com",
+                8006,
+                "root",
+                "your-password"
+            );
+            
+            // With custom realm and insecure config for development
+            Proxmox proxmoxDev = Proxmox.createWithPassword(
+                "192.168.1.100",
+                8006,
+                "admin",
+                "password",
+                "pve",  // realm
+                SecurityConfig.insecure()
+            );
+        } catch (ProxmoxAPIError | InterruptedException e) {
+            System.err.println("Authentication failed: " + e.getMessage());
+        }
+    }
+}
 ```
 
-### Username and Password
+## Your First API Call
 
-Use this when you need ticket-based login instead of a token.
-
-```java
-Proxmox proxmox = Proxmox.createWithPassword(
-    "pve.example.com",
-    8006,
-    "root",
-    System.getenv("PROXMOX_PASSWORD")
-);
-
-Proxmox proxmoxWithRealm = Proxmox.createWithPassword(
-    "pve.example.com",
-    8006,
-    "automation",
-    System.getenv("PROXMOX_PASSWORD"),
-    "pve",
-    SecurityConfig.secure()
-);
-```
-
-## First Request
-
-Every PVE4J API call is lazy until you call `.execute()`.
+Let's retrieve the Proxmox version:
 
 ```java
+import fr.freshperf.pve4j.Proxmox;
 import fr.freshperf.pve4j.entities.PveVersion;
+import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 
-PveVersion version = proxmox.getVersion().execute();
-System.out.println(version.getVersion());
+public class GetVersion {
+    public static void main(String[] args) {
+        Proxmox proxmox = Proxmox.create("192.168.1.100", 8006, "your-token");
+        
+        try {
+            PveVersion version = proxmox.getVersion().execute();
+            System.out.println("Proxmox VE Version: " + version.getVersion());
+            System.out.println("Release: " + version.getRelease());
+            System.out.println("Repo ID: " + version.getRepoid());
+        } catch (ProxmoxAPIError | InterruptedException e) {
+            System.err.println("Error: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}
 ```
 
-## First Navigation Example
+## Common Operations
 
-The API is organized by domain and then by resource.
+### List All Nodes
 
 ```java
-proxmox.getCluster();
-proxmox.getNodes();
-proxmox.getAccess();
-proxmox.getPools();
+import fr.freshperf.pve4j.entities.nodes.PveNodesIndex;
+import java.util.List;
+
+try {
+    List<PveNodesIndex> nodes = proxmox.getNodes().getIndex().execute();
+    
+    for (PveNodesIndex node : nodes) {
+        System.out.println("Node: " + node.getNode());
+        System.out.println("Status: " + node.getStatus());
+        System.out.println("CPU: " + node.getCpu());
+        System.out.println("Memory: " + node.getMem() + " / " + node.getMaxmem());
+    }
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
 ```
 
-For a node-specific VM:
+### List All VMs in Cluster
 
 ```java
-var vm = proxmox.getNodes()
-    .get("pve-node-01")
-    .getQemu()
-    .get(101);
+import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
+import java.util.List;
 
-var status = vm.getStatus().execute();
+try {
+    List<PveClusterResources> vms = proxmox.getCluster()
+            .getResources("vm")
+            .execute();
+    
+    for (PveClusterResources vm : vms) {
+        System.out.println("VMID: " + vm.getVmid());
+        System.out.println("Name: " + vm.getName());
+        System.out.println("Status: " + vm.getStatus());
+        System.out.println("Node: " + vm.getNode());
+        System.out.println("---");
+    }
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
 ```
 
-## First Task Example
-
-Long-running Proxmox operations usually return a `PveTask`.
+### Start a Virtual Machine
 
 ```java
 import fr.freshperf.pve4j.entities.PveTask;
 
-PveTask task = proxmox.getNodes()
-    .get("pve-node-01")
-    .getQemu()
-    .get(101)
-    .start()
-    .waitForCompletion(proxmox)
-    .execute();
-
-System.out.println(task.getUpid());
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .start()
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("VM started successfully!");
+    System.out.println("Task UPID: " + task.getUpid());
+} catch (ProxmoxAPIError | InterruptedException e) {
+    System.err.println("Failed to start VM: " + e.getMessage());
+}
 ```
 
-## Common Next Steps
+## Exception Handling
 
-1. Read [Authentication](Authentication) if you need to choose between token and password login.
-2. Read [Request API](Request-API) to understand retries, chaining, and lazy execution.
-3. Read [Task Handling](Task-Handling) if you automate create, clone, backup, or migrate workflows.
-4. Go to [VM Management](VM-Management) or [Container Management](Container-Management) for real examples.
+All API calls can throw two types of exceptions:
 
-## Shutdown on Application Exit
+1. **`ProxmoxAPIError`** - For API-related errors (HTTP errors, parsing failures, etc.)
+2. **`InterruptedException`** - For thread interruption during requests
 
-PVE4J uses shared thread resources for task polling and callbacks. Shut them down once when your application stops:
+Always wrap your API calls in try-catch blocks:
 
 ```java
-Proxmox.shutdownGlobalResources();
+try {
+    // Your API calls here
+} catch (ProxmoxAPIError e) {
+    System.err.println("Proxmox API Error: " + e.getMessage());
+    System.err.println("Status Code: " + e.getStatusCode());
+    System.err.println("Response: " + e.getResponseBody());
+} catch (InterruptedException e) {
+    System.err.println("Request was interrupted");
+    Thread.currentThread().interrupt();
+}
 ```
 
-## Good Defaults
+## Next Steps
 
-- Prefer API tokens for automation.
-- Keep `SecurityConfig.secure()` in production.
-- Use `SecurityConfig.insecure()` only for labs or self-signed environments you control.
-- Treat `.execute()` as the network boundary in your code.
+Now that you have the basics working, explore more advanced topics:
 
-## If You Want a Quick Map
+- [Client Configuration](Client-Configuration) - Fine-tune security settings
+- [VM Management](VM-Management) - Complete VM lifecycle management
+- [Task Handling](Task-Handling) - Working with asynchronous operations
+- [Error Handling](Error-Handling) - Robust error handling strategies
 
-- [Coverage and Limitations](Coverage-and-Limitations)
-- [Cluster Operations](Cluster-Operations)
-- [Node Management](Node-Management)
-- [Storage Management](Storage-Management)
+## Troubleshooting
+
+### SSL Certificate Errors
+
+If you get SSL certificate errors with a self-signed certificate:
+
+```java
+Proxmox proxmox = Proxmox.create(
+    "192.168.1.100",
+    8006,
+    "your-token",
+    SecurityConfig.insecure()  // Disables SSL verification
+);
+```
+
+**Warning:** Only use `SecurityConfig.insecure()` in development environments.
+
+### Connection Refused
+
+If you get connection refused errors:
+
+1. Verify the Proxmox host and port are correct
+2. Ensure the Proxmox API is accessible from your network
+3. Check firewall rules on both client and server
+
+### Authentication Errors
+
+If you get 401 Unauthorized errors:
+
+1. Verify your API token is correct and not expired
+2. Check that the token has appropriate permissions
+3. Ensure the token format is correct: `USER@REALM!TOKENID=SECRET`
+
+## Support
+
+- [GitHub Issues](https://github.com/FreshPerf/PVE4J/issues)
+- [Proxmox VE Documentation](https://pve.proxmox.com/wiki/Main_Page)
+- [API Reference](https://pve.proxmox.com/pve-docs/api-viewer/)

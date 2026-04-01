@@ -1,102 +1,66 @@
 # PVE4J Wiki
 
-PVE4J is a Java 21 client for the Proxmox VE API. It wraps the HTTP API behind a fluent, typed Java API built around lazy `ProxmoxRequest<T>` objects.
+Welcome to the PVE4J documentation. This wiki provides comprehensive guides and references for using PVE4J to manage your Proxmox Virtual Environment.
 
-This wiki is written from the current codebase, not from older releases. If a page in the repository says something else, trust the wiki page that links from here.
+## Table of Contents
 
-## Start Here
+### Getting Started
+- [Getting Started](Getting-Started) - Installation and basic setup
+- [Client Configuration](Client-Configuration) - Configure the Proxmox client
+- [Authentication](Authentication) - API tokens and authentication methods
 
-- [Getting Started](Getting-Started) for installation, first client creation, and first requests
-- [Authentication](Authentication) for API tokens, username/password login, and realm handling
-- [Client Configuration](Client-Configuration) for SSL and hostname verification settings
-- [Request API](Request-API) for the lazy execution model and fluent request chaining
-- [Task Handling](Task-Handling) for waiting on long-running Proxmox tasks
-- [Coverage and Limitations](Coverage-and-Limitations) for what PVE4J supports today and what it does not
+### Core Concepts
+- [Task Handling](Task-Handling) - Working with asynchronous tasks
+- [Error Handling](Error-Handling) - Exception handling and troubleshooting
+- [Request API](Request-API) - Understanding the fluent request API
 
-## What PVE4J Covers Best Today
+### Virtual Machine Management
+- [VM Management](VM-Management) - Complete guide to QEMU VM operations
+- [Snapshot Management](Snapshot-Management) - VM snapshot operations
 
-| Area | Status | Notes |
-|---|---|---|
-| QEMU VMs | Strong | Creation, lifecycle, config, clone, migrate, backup, snapshots, firewall, guest agent, cloud-init, VNC |
-| LXC containers | Good | Creation, lifecycle, config, clone, migrate, snapshots, feature checks |
-| Cluster | Good | Cluster status, resources, next VMID, HA resources |
-| Pools | Good | Create, update, delete, inspect, add/remove members |
-| Storage | Basic | Node-scoped storage listing, status, content, RRD |
-| Access control | Basic | Ticket auth, list/get users, groups, roles, list ACLs, auth domains |
+### Container Management
+- [Container Management](Container-Management) - LXC container operations
 
-## Important Reality Check
+### Resource Pools
+- [Pool Management](Pool-Management) - Resource pool operations
 
-PVE4J is not yet a full Proxmox surface.
+### Cluster and Infrastructure
+- [Cluster Operations](Cluster-Operations) - Cluster-wide operations
+- [Node Management](Node-Management) - Working with individual nodes
+- [Storage Management](Storage-Management) - Storage pool management
 
-- It does not cover the entire official API.
-- QEMU is currently the most mature area.
-- Storage support is node-scoped and mostly read-oriented.
-- Access management is mostly read-only apart from ticket creation.
-- Cluster SDN, cluster firewall, top-level storage APIs, and many node subsystems are still outside the current scope.
+### Security and Access Control
+- [Access Control](Access-Control) - Users, groups, roles, and permissions
 
-See [Coverage and Limitations](Coverage-and-Limitations) for a more precise map.
+### Advanced Topics
+- [Firewall Management](Firewall-Management) - VM firewall configuration
 
-## Core Concepts
+## Quick Links
 
-- The entry point is `Proxmox`.
-- Most API methods return `ProxmoxRequest<T>`.
-- Requests are lazy until you call `.execute()`.
-- Long-running operations usually return a `PveTask`.
-- You can add retries, poll for completion, configure timeouts, or register completion callbacks before execution.
-
-## Minimal Example
-
-```java
-import fr.freshperf.pve4j.Proxmox;
-import fr.freshperf.pve4j.entities.PveVersion;
-
-Proxmox proxmox = Proxmox.create(
-    "pve.example.com",
-    8006,
-    System.getenv("PROXMOX_API_TOKEN")
-);
-
-PveVersion version = proxmox.getVersion().execute();
-System.out.println(version.getVersion());
-```
-
-## Main Navigation
-
-### Fundamentals
-
-- [Getting Started](Getting-Started)
-- [Authentication](Authentication)
-- [Client Configuration](Client-Configuration)
-- [Request API](Request-API)
-- [Task Handling](Task-Handling)
-- [Error Handling](Error-Handling)
-- [Coverage and Limitations](Coverage-and-Limitations)
-
-### Infrastructure
-
-- [Cluster Operations](Cluster-Operations)
-- [Node Management](Node-Management)
-- [Storage Management](Storage-Management)
-- [Access Control](Access-Control)
-- [Pool Management](Pool-Management)
-
-### Compute
-
-- [VM Management](VM-Management)
-- [Container Management](Container-Management)
-- [Snapshot Management](Snapshot-Management)
-- [Firewall Management](Firewall-Management)
-
-### Project
-
-- [Contributing](Contributing)
 - [GitHub Repository](https://github.com/FreshPerf/PVE4J)
-- [Proxmox VE API Viewer](https://pve.proxmox.com/pve-docs/api-viewer/)
+- [Issue Tracker](https://github.com/FreshPerf/PVE4J/issues)
+- [Proxmox VE API Documentation](https://pve.proxmox.com/pve-docs/api-viewer/)
 
-## Recommended Reading Order
+## About This Library
 
-1. [Getting Started](Getting-Started)
-2. [Authentication](Authentication)
-3. [Request API](Request-API)
-4. [Task Handling](Task-Handling)
-5. One domain page such as [VM Management](VM-Management) or [Container Management](Container-Management)
+PVE4J is an open-source Java library that provides a modern, fluent interface for the Proxmox VE API. It is currently in active development, with core functionality fully implemented and additional features being added regularly.
+
+### Current Status
+
+The library is production-ready for most common use cases, including:
+- VM lifecycle management
+- Container operations
+- Cluster resource management
+- User and access control
+- Storage operations
+
+Some advanced features are still being developed. Check the implementation status in the main README for details.
+
+## Contributing
+
+We welcome contributions! Please see the [Contributing Guide](Contributing) for details on how to help improve PVE4J.
+
+## License
+
+PVE4J is licensed under the GNU General Public License v3.0.
+
