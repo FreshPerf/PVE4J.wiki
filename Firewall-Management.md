@@ -1,637 +1,170 @@
 # Firewall Management
 
-This guide covers VM firewall configuration and IP Set management in PVE4J.
+PVE4J currently supports firewall management for QEMU VMs.
 
-## Table of Contents
+This support includes:
 
-- [Firewall Options](#firewall-options)
-- [IP Set Management](#ip-set-management)
-- [IP Set Entries](#ip-set-entries)
-- [Best Practices](#best-practices)
+- firewall options
+- firewall rules
+- firewall IP sets and IP set members
+
+It does not currently cover node-level or cluster-level firewall surfaces.
+
+## Start From a VM
+
+```java
+var firewall = proxmox.getNodes()
+    .get("pve-node-01")
+    .getQemu()
+    .get(101)
+    .getFirewall();
+```
 
 ## Firewall Options
 
-### Get Firewall Options
+### Read Current Options
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.PveQemuFirewallOptions;
-
-try {
-    PveQemuFirewallOptions options = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getOptions()
-            .execute();
-    
-    System.out.println("DHCP: " + options.getDhcp());
-    System.out.println("Enabled: " + options.getEnable());
-    System.out.println("IPv6: " + options.getIpv6());
-    System.out.println("Log Level In: " + options.getLogLevelIn());
-    System.out.println("Log Level Out: " + options.getLogLevelOut());
-    System.out.println("MAC Filter: " + options.getMacfilter());
-    System.out.println("NDP: " + options.getNdp());
-    System.out.println("Policy In: " + options.getPolicyIn());
-    System.out.println("Policy Out: " + options.getPolicyOut());
-    System.out.println("RADV: " + options.getRadv());
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var options = firewall.getOptions().execute();
 ```
 
-### Update Firewall Options
+### Update Options
 
 ```java
 import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.PveQemuFirewallOptionsUpdate;
-import fr.freshperf.pve4j.entities.PveTask;
 
-try {
-    PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-            .enable(true)
-            .dhcp(true)
-            .ipv6(true)
-            .logLevelIn("info")
-            .logLevelOut("info")
-            .policyIn("DROP")
-            .policyOut("ACCEPT")
-            .build();
-    
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .updateOptions(options)
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Firewall options updated successfully!");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+firewall.updateOptions(
+    PveQemuFirewallOptionsUpdate.builder()
+        .enable(true)
+        .policyIn("DROP")
+        .policyOut("ACCEPT")
+        .dhcp(true)
+        .ndp(true)
+)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-### Enable Firewall
+## Firewall Rules
+
+Rules live under `firewall.getRules()`.
+
+### List Rules
 
 ```java
-try {
-    PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-            .enable(true)
-            .build();
-    
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .updateOptions(options)
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Firewall enabled for VM 100");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var rules = firewall.getRules().list().execute();
 ```
 
-### Disable Firewall
+### Create a Rule
 
 ```java
-try {
-    PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-            .enable(false)
-            .build();
-    
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .updateOptions(options)
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Firewall disabled for VM 100");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.rules.PveFirewallRuleCreateOptions;
+
+firewall.getRules().create(
+    PveFirewallRuleCreateOptions.builder()
+        .type("in")
+        .action("ACCEPT")
+        .proto("tcp")
+        .dport("22")
+        .source("192.168.10.0/24")
+        .comment("Allow SSH from admin LAN")
+        .enable(true)
+        .build()
+).execute();
 ```
 
-## IP Set Management
+### Update or Delete a Rule
+
+```java
+firewall.getRules().update(
+    0,
+    PveFirewallRuleCreateOptions.builder()
+        .type("in")
+        .action("ACCEPT")
+        .macro("SSH")
+        .source("192.168.10.0/24")
+).execute();
+
+firewall.getRules().delete(0).execute();
+```
+
+## IP Sets
+
+IP set operations live under `firewall.getIpSet()`.
 
 ### List IP Sets
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSet;
-import java.util.List;
-
-try {
-    List<PveQemuFirewallIpSet> ipsets = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .getIndex()
-            .execute();
-    
-    for (PveQemuFirewallIpSet ipset : ipsets) {
-        System.out.println("Name: " + ipset.getName());
-        System.out.println("Comment: " + ipset.getComment());
-        System.out.println("---");
-    }
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var ipSets = firewall.getIpSet().list().execute();
 ```
 
-### Create IP Set
+### Create or Rename an IP Set
 
 ```java
 import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetCreateOptions;
 
-try {
-    PveQemuFirewallIpSetCreateOptions options = PveQemuFirewallIpSetCreateOptions.builder()
-            .name("trusted-ips")
-            .comment("Trusted IP addresses for administrative access")
-            .build();
-    
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .create(options)
-            .execute();
-    
-    System.out.println("IP Set 'trusted-ips' created successfully!");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+firewall.getIpSet().create(
+    "admin-nets",
+    PveQemuFirewallIpSetCreateOptions.builder()
+        .comment("Administrative source networks")
+)
+    .waitForCompletion(proxmox)
+    .execute();
+
+firewall.getIpSet().rename(
+    "admin-nets",
+    "trusted-admin-nets",
+    PveQemuFirewallIpSetCreateOptions.builder().comment("Renamed set")
+)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-### Delete IP Set
-
-```java
-try {
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .get("trusted-ips")
-            .delete()
-            .execute();
-    
-    System.out.println("IP Set deleted");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-## IP Set Entries
-
-### List IP Set Members
-
-```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMember;
-import java.util.List;
-
-try {
-    List<PveQemuFirewallIpSetMember> members = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .get("trusted-ips")
-            .getMembers()
-            .execute();
-    
-    System.out.println("IP Set Members:");
-    for (PveQemuFirewallIpSetMember member : members) {
-        System.out.println("CIDR: " + member.getCidr());
-        System.out.println("Comment: " + member.getComment());
-        System.out.println("No Match: " + member.getNomatch());
-        System.out.println("---");
-    }
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Add IP to IP Set
+### Add, Read, Update, and Delete Members
 
 ```java
 import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMemberCreateOptions;
-
-try {
-    PveQemuFirewallIpSetMemberCreateOptions options = 
-            PveQemuFirewallIpSetMemberCreateOptions.builder()
-                    .cidr("192.168.1.100/32")
-                    .comment("Admin workstation")
-                    .build();
-    
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .get("trusted-ips")
-            .addMember(options)
-            .execute();
-    
-    System.out.println("IP added to IP Set");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Add IP Range to IP Set
-
-```java
-try {
-    PveQemuFirewallIpSetMemberCreateOptions options = 
-            PveQemuFirewallIpSetMemberCreateOptions.builder()
-                    .comment("Internal network")
-                    .build();
-    
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .addMember("trusted-ips", "192.168.1.0/24", options)
-            .execute();
-    
-    System.out.println("IP range added to IP Set");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Update IP Set Member
-
-```java
 import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.ipset.PveQemuFirewallIpSetMemberUpdateOptions;
 
-try {
-    PveQemuFirewallIpSetMemberUpdateOptions options = 
-            PveQemuFirewallIpSetMemberUpdateOptions.builder()
-                    .comment("Updated comment for this IP")
-                    .build();
-    
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .get("trusted-ips")
-            .updateMember("192.168.1.100", options)
-            .execute();
-    
-    System.out.println("IP Set member updated");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+firewall.getIpSet().addMember(
+    "trusted-admin-nets",
+    "192.168.10.0/24",
+    PveQemuFirewallIpSetMemberCreateOptions.builder()
+        .comment("Office LAN")
+        .nomatch(false)
+)
+    .waitForCompletion(proxmox)
+    .execute();
+
+var member = firewall.getIpSet()
+    .getMember("trusted-admin-nets", "192.168.10.0/24")
+    .execute();
+
+firewall.getIpSet().updateMember(
+    "trusted-admin-nets",
+    "192.168.10.0/24",
+    PveQemuFirewallIpSetMemberUpdateOptions.builder()
+        .comment("Primary office LAN")
+)
+    .waitForCompletion(proxmox)
+    .execute();
+
+firewall.getIpSet().deleteMember("trusted-admin-nets", "192.168.10.0/24", null)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-### Remove IP from IP Set
+## Scope Limits
 
-```java
-try {
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getFirewall()
-            .getIpSet()
-            .deleteMember("trusted-ips", "192.168.1.100/32", null)
-            .execute();
-    
-    System.out.println("IP removed from IP Set");
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
+This page is only about QEMU VM firewall support.
 
-## Common Firewall Configurations
+PVE4J does not currently expose:
 
-### Basic Web Server
+- node firewall management
+- cluster firewall management
+- LXC firewall management
 
-```java
-public void configureWebServerFirewall(Proxmox proxmox, String node, int vmid) {
-    try {
-        // Enable firewall with restrictive default policy
-        PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-                .enable(true)
-                .policyIn("DROP")
-                .policyOut("ACCEPT")
-                .dhcp(true)
-                .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .updateOptions(options)
-                .waitForCompletion(proxmox)
-                .execute();
-        
-        // Create IP set for allowed management IPs
-        PveQemuFirewallIpSetCreateOptions ipsetOptions = 
-                PveQemuFirewallIpSetCreateOptions.builder()
-                        .name("admin-access")
-                        .comment("Administrative access IPs")
-                        .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .getIpSet()
-                .create(ipsetOptions)
-                .execute();
-        
-        System.out.println("Web server firewall configured");
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        e.printStackTrace();
-    }
-}
-```
+## Related Pages
 
-### Database Server with Restricted Access
-
-```java
-public void configureDatabaseFirewall(Proxmox proxmox, String node, int vmid, 
-                                     List<String> allowedIPs) {
-    try {
-        // Enable firewall
-        PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-                .enable(true)
-                .policyIn("DROP")
-                .policyOut("ACCEPT")
-                .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .updateOptions(options)
-                .waitForCompletion(proxmox)
-                .execute();
-        
-        // Create IP set for database clients
-        PveQemuFirewallIpSetCreateOptions ipsetOptions = 
-                PveQemuFirewallIpSetCreateOptions.builder()
-                        .comment("Allowed database client IPs")
-                        .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .getIpSet()
-                .create("db-clients", ipsetOptions)
-                .execute();
-        
-        // Add allowed IPs
-        for (String ip : allowedIPs) {
-            PveQemuFirewallIpSetMemberCreateOptions memberOptions = 
-                    PveQemuFirewallIpSetMemberCreateOptions.builder()
-                            .comment("Database client")
-                            .build();
-            
-            proxmox.getNodes()
-                    .get(node)
-                    .getQemu()
-                    .get(vmid)
-                    .getFirewall()
-                    .getIpSet()
-                    .addMember("db-clients", ip, memberOptions)
-                    .execute();
-        }
-        
-        System.out.println("Database firewall configured with " + allowedIPs.size() + " allowed IPs");
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        e.printStackTrace();
-    }
-}
-```
-
-## Firewall Management Helper
-
-```java
-public class FirewallManager {
-    private final Proxmox proxmox;
-    private final String node;
-    private final int vmid;
-    
-    public FirewallManager(Proxmox proxmox, String node, int vmid) {
-        this.proxmox = proxmox;
-        this.node = node;
-        this.vmid = vmid;
-    }
-    
-    public void enableFirewall() throws ProxmoxAPIError, InterruptedException {
-        PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-                .enable(true)
-                .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .updateOptions(options)
-                .waitForCompletion(proxmox)
-                .execute();
-    }
-    
-    public void disableFirewall() throws ProxmoxAPIError, InterruptedException {
-        PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-                .enable(false)
-                .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .updateOptions(options)
-                .waitForCompletion(proxmox)
-                .execute();
-    }
-    
-    public void createIPSet(String name, String comment) 
-            throws ProxmoxAPIError, InterruptedException {
-        
-        PveQemuFirewallIpSetCreateOptions options = 
-                PveQemuFirewallIpSetCreateOptions.builder()
-                        .name(name)
-                        .comment(comment)
-                        .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .getIpSet()
-                .create(options)
-                .execute();
-    }
-    
-    public void addIPToSet(String setName, String cidr, String comment) 
-            throws ProxmoxAPIError, InterruptedException {
-        
-        PveQemuFirewallIpSetMemberCreateOptions options = 
-                PveQemuFirewallIpSetMemberCreateOptions.builder()
-                        .cidr(cidr)
-                        .comment(comment)
-                        .build();
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .getIpSet()
-                .get(setName)
-                .addMember(options)
-                .execute();
-    }
-    
-    public void removeIPFromSet(String setName, String cidr) 
-            throws ProxmoxAPIError, InterruptedException {
-        
-        proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .getIpSet()
-                .deleteMember(setName, cidr, null)
-                .execute();
-    }
-}
-```
-
-## Best Practices
-
-### 1. Use IP Sets for Grouped IPs
-
-```java
-// Good - use IP sets
-createIPSet("admin-ips", "Administrative IPs");
-addIPToSet("admin-ips", "192.168.1.10/32", "Admin 1");
-addIPToSet("admin-ips", "192.168.1.11/32", "Admin 2");
-
-// Better management and reusability
-```
-
-### 2. Document IP Set Entries
-
-```java
-PveQemuFirewallIpSetMemberCreateOptions options = 
-        PveQemuFirewallIpSetMemberCreateOptions.builder()
-                .cidr("192.168.1.100/32")
-                .comment("John's workstation - added 2025-01-06")
-                .build();
-```
-
-### 3. Default Deny Policy
-
-```java
-PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
-        .enable(true)
-        .policyIn("DROP")  // Deny by default
-        .policyOut("ACCEPT") // Allow outbound
-        .build();
-```
-
-### 4. Test Firewall Changes
-
-```java
-public void testFirewallChange(Proxmox proxmox, String node, int vmid) {
-    try {
-        // Backup current settings
-        PveQemuFirewallOptions current = proxmox.getNodes()
-                .get(node)
-                .getQemu()
-                .get(vmid)
-                .getFirewall()
-                .getOptions()
-                .execute();
-        
-        System.out.println("Current firewall state backed up");
-        
-        // Make changes
-        // ... your changes ...
-        
-        // Test connectivity
-        System.out.println("Test connectivity now...");
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        System.err.println("Error during firewall test: " + e.getMessage());
-    }
-}
-```
-
-### 5. Use CIDR Notation
-
-```java
-// Good - CIDR notation
-addIPToSet("allowed", "192.168.1.0/24", "Entire subnet");
-addIPToSet("allowed", "192.168.1.100/32", "Single IP");
-
-// Bad - missing CIDR
-// addIPToSet("allowed", "192.168.1.100", "..."); // Will fail
-```
-
-## Limitations
-
-Current firewall implementation:
-
-- Firewall options management (get/update)
-- IP Set management (create/delete/list)
-- IP Set member management (add/update/delete/list)
-
-Not yet implemented:
-
-- Firewall rules management
-- Aliases
-- Security groups
-
-These features are planned for future releases.
-
-## Next Steps
-
-- [VM Management](VM-Management) - Complete VM operations
-- [Security Configuration](Security-Configuration) - Overall security
-- [Access Control](Access-Control) - User permissions
-
+- [VM Management](VM-Management)
+- [Coverage and Limitations](Coverage-and-Limitations)

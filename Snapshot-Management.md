@@ -1,388 +1,132 @@
 # Snapshot Management
 
-This guide covers QEMU VM snapshot management using PVE4J.
+PVE4J supports snapshot management for both QEMU VMs and LXC containers.
 
-## Table of Contents
+## QEMU Snapshots
 
-- [Listing Snapshots](#listing-snapshots)
-- [Creating Snapshots](#creating-snapshots)
-- [Snapshot Information](#snapshot-information)
-- [Updating Snapshots](#updating-snapshots)
-- [Deleting Snapshots](#deleting-snapshots)
-- [Rolling Back to Snapshots](#rolling-back-to-snapshots)
-- [Best Practices](#best-practices)
-
-## Listing Snapshots
-
-### List All Snapshots for a VM
+Start from:
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshot;
-import java.util.List;
-
-try {
-    List<PveQemuSnapshot> snapshots = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .list()
-            .execute();
-    
-    for (PveQemuSnapshot snapshot : snapshots) {
-        System.out.printf("Name: %s, Description: %s, Time: %d%n",
-                snapshot.getName(), 
-                snapshot.getDescription(),
-                snapshot.getSnaptime());
-    }
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var snapshots = proxmox.getNodes()
+    .get("pve-node-01")
+    .getQemu()
+    .get(101)
+    .getSnapshots();
 ```
 
-### Filter Out "current" State
-
-The snapshot list includes a special `current` entry representing the current VM state:
+### List Snapshots
 
 ```java
-try {
-    List<PveQemuSnapshot> snapshots = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .list()
-            .execute();
-    
-    // Filter out "current" state
-    List<PveQemuSnapshot> realSnapshots = snapshots.stream()
-            .filter(s -> !"current".equals(s.getName()))
-            .toList();
-    
-    System.out.println("Found " + realSnapshots.size() + " snapshots");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var allSnapshots = snapshots.list().execute();
 ```
 
-## Creating Snapshots
-
-### Simple Snapshot
-
-```java
-import fr.freshperf.pve4j.entities.PveTask;
-
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .create("pre-upgrade")
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Snapshot created: " + task.getUpid());
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Snapshot with Description
+### Create a Snapshot
 
 ```java
 import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshotCreateOptions;
 
-try {
-    PveQemuSnapshotCreateOptions options = PveQemuSnapshotCreateOptions.builder()
-            .description("Snapshot before system upgrade on 2024-01-15")
-            .build();
-    
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .create("pre-upgrade", options)
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Snapshot created with description!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+snapshots.create(
+    "before-upgrade",
+    PveQemuSnapshotCreateOptions.builder()
+        .description("State before package upgrade")
+        .vmstate(true)
+)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-### Snapshot with VM State (RAM)
-
-Including VM state captures the memory contents, allowing you to restore the exact running state:
+### Read Snapshot Config
 
 ```java
-try {
-    PveQemuSnapshotCreateOptions options = PveQemuSnapshotCreateOptions.builder()
-            .description("Full state snapshot including RAM")
-            .vmstate(true)  // Include memory state
-            .build();
-    
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .create("full-state-snap", options)
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Full state snapshot created!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var snapshot = snapshots.get("before-upgrade");
+var config = snapshot.getConfig().execute();
 ```
-
-**Note:** VM state snapshots are larger and take longer to create, but allow restoring the VM to an exact running state.
-
-## Snapshot Information
-
-### Get Snapshot Configuration
-
-```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshotConfig;
-
-try {
-    PveQemuSnapshotConfig config = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .get("pre-upgrade")
-            .getConfig()
-            .execute();
-    
-    System.out.println("Description: " + config.getDescription());
-    System.out.println("Memory at snapshot: " + config.getMemory() + " MB");
-    System.out.println("Cores at snapshot: " + config.getCores());
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-## Updating Snapshots
 
 ### Update Snapshot Description
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshotUpdateOptions;
-
-try {
-    PveQemuSnapshotUpdateOptions options = PveQemuSnapshotUpdateOptions.builder()
-            .description("Updated: Pre-upgrade snapshot - verified working")
-            .build();
-    
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .get("pre-upgrade")
-            .updateConfig(options)
-            .execute();
-    
-    System.out.println("Snapshot description updated!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+snapshot.updateConfig(
+    PveQemuSnapshotUpdateOptions.builder()
+        .description("Rollback point before release 2026.04")
+).execute();
 ```
 
-## Deleting Snapshots
-
-### Simple Delete
+### Roll Back
 
 ```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .get("old-snapshot")
-            .delete()
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Snapshot deleted!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+snapshot.rollback(true)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-### Force Delete
-
-Use force when the snapshot is a parent of other snapshots:
+### Delete
 
 ```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .get("parent-snapshot")
-            .delete(true)  // Force delete
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Snapshot force deleted!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+snapshot.delete(true)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-## Rolling Back to Snapshots
+## LXC Snapshots
 
-### Simple Rollback
-
-**Warning:** Rolling back will stop the VM if it's running!
+Start from:
 
 ```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .get("pre-upgrade")
-            .rollback()
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("VM rolled back to snapshot!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var snapshots = proxmox.getNodes()
+    .get("pve-node-01")
+    .getLxc()
+    .get(201)
+    .getSnapshots();
 ```
 
-### Rollback with Auto-Start
-
-Start the VM after rollback if it was running before:
+### List
 
 ```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .get("pre-upgrade")
-            .rollback(true)  // Auto-start after rollback
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("VM rolled back and started!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+var allSnapshots = snapshots.list().execute();
 ```
 
-## Best Practices
-
-### 1. Use Descriptive Names and Descriptions
+### Create
 
 ```java
-String timestamp = java.time.LocalDateTime.now()
-        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm"));
-String snapName = "backup-" + timestamp;
+import fr.freshperf.pve4j.entities.nodes.node.lxc.snapshot.PveLxcSnapshotCreateOptions;
 
-PveQemuSnapshotCreateOptions options = PveQemuSnapshotCreateOptions.builder()
-        .description("Automated backup before deployment #" + deploymentId)
-        .build();
-
-proxmox.getNodes()
-        .get("pve-node-01")
-        .getQemu()
-        .get(100)
-        .getSnapshots()
-        .create(snapName, options)
-        .waitForCompletion(proxmox)
-        .execute();
+snapshots.create(
+    "before-upgrade",
+    PveLxcSnapshotCreateOptions.builder()
+        .description("Container state before upgrade")
+)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-### 2. Always Wait for Completion
+### Read, Update, Roll Back, Delete
 
 ```java
-// Good - wait for snapshot to complete
-PveTask task = vm.getSnapshots()
-        .create("backup")
-        .waitForCompletion(proxmox)
-        .execute();
+var snapshot = snapshots.get("before-upgrade");
 
-// Risky - snapshot might still be in progress
-PveTask task = vm.getSnapshots()
-        .create("backup")
-        .execute();
+var config = snapshot.getConfig().execute();
+
+snapshot.updateConfig(
+    PveLxcSnapshotUpdateOptions.builder().description("Safe rollback point")
+).execute();
+
+snapshot.rollback(true)
+    .waitForCompletion(proxmox)
+    .execute();
+
+snapshot.delete(true)
+    .waitForCompletion(proxmox)
+    .execute();
 ```
 
-### 3. Check VM State Before Operations
+## Notes
 
-```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuStatus;
+- Snapshot operations usually return a `PveTask` and can be combined with `.waitForCompletion(proxmox)`.
+- QEMU snapshot creation can optionally include VM RAM state with `vmstate(true)`.
+- Rollback can stop or restart the guest depending on the chosen operation and guest state.
 
-PveQemuStatus status = vm.getStatus().execute();
-boolean wasRunning = "running".equals(status.getStatus());
+## Related Pages
 
-// For rollback - warn if VM is running
-if (wasRunning) {
-    System.out.println("Warning: VM is running, will be stopped for rollback");
-}
-
-vm.getSnapshots()
-        .get("pre-upgrade")
-        .rollback(wasRunning)  // Auto-start only if was running
-        .waitForCompletion(proxmox)
-        .execute();
-```
-
-### 4. Clean Up Old Snapshots
-
-```java
-import java.time.Instant;
-
-List<PveQemuSnapshot> snapshots = vm.getSnapshots().list().execute();
-long thirtyDaysAgo = Instant.now().minusSeconds(30 * 24 * 60 * 60).getEpochSecond();
-
-for (PveQemuSnapshot snapshot : snapshots) {
-    if (!"current".equals(snapshot.getName()) && 
-        snapshot.getSnaptime() != null && 
-        snapshot.getSnaptime() < thirtyDaysAgo) {
-        
-        System.out.println("Deleting old snapshot: " + snapshot.getName());
-        vm.getSnapshots()
-                .get(snapshot.getName())
-                .delete()
-                .waitForCompletion(proxmox)
-                .execute();
-    }
-}
-```
-
-### 5. Consider VM State Carefully
-
-```java
-// For short-term checkpoints - skip vmstate (faster, smaller)
-PveQemuSnapshotCreateOptions quickOptions = PveQemuSnapshotCreateOptions.builder()
-        .description("Quick checkpoint")
-        .vmstate(false)
-        .build();
-
-// For important backups - include vmstate
-PveQemuSnapshotCreateOptions fullOptions = PveQemuSnapshotCreateOptions.builder()
-        .description("Full backup with memory state")
-        .vmstate(true)
-        .build();
-```
-
-## Next Steps
-
-- [VM Management](VM-Management) - Complete VM operations guide
-- [Task Handling](Task-Handling) - Working with asynchronous tasks
-- [Error Handling](Error-Handling) - Exception handling
-
+- [VM Management](VM-Management)
+- [Container Management](Container-Management)
+- [Task Handling](Task-Handling)
