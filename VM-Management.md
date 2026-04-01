@@ -6,12 +6,18 @@ This guide covers comprehensive QEMU virtual machine management using PVE4J.
 
 - [Listing VMs](#listing-vms)
 - [VM Information](#vm-information)
+- [Creating VMs](#creating-vms)
 - [Lifecycle Operations](#lifecycle-operations)
 - [VM Configuration](#vm-configuration)
 - [Cloning VMs](#cloning-vms)
 - [Disk Management](#disk-management)
+- [Backup](#backup)
+- [Migration](#migration)
+- [Templates](#templates)
+- [Guest Agent](#guest-agent)
+- [Cloud-Init](#cloud-init)
 - [VNC Access](#vnc-access)
-- [Snapshots](#snapshots)
+- [RRD Statistics](#rrd-statistics)
 
 ## Listing VMs
 
@@ -40,9 +46,6 @@ try {
 ### List All VMs in Cluster
 
 ```java
-import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
-import java.util.List;
-
 try {
     List<PveClusterResources> vms = proxmox.getCluster()
             .getResources("vm")
@@ -62,8 +65,6 @@ try {
 ### Get VM Status
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuStatus;
-
 try {
     PveQemuStatus status = proxmox.getNodes()
             .get("pve-node-01")
@@ -85,8 +86,6 @@ try {
 ### Get VM Configuration
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuConfig;
-
 try {
     PveQemuConfig config = proxmox.getNodes()
             .get("pve-node-01")
@@ -105,29 +104,78 @@ try {
 }
 ```
 
-## Lifecycle Operations
-
-### Start a VM
+### Get Pending Configuration Changes
 
 ```java
-import fr.freshperf.pve4j.entities.PveTask;
-
 try {
-    // Simple start
-    PveTask task = proxmox.getNodes()
+    List<PveQemuPendingChange> pending = proxmox.getNodes()
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .start()
+            .getPending()
             .execute();
     
-    System.out.println("Start task created: " + task.getUpid());
+    for (PveQemuPendingChange change : pending) {
+        System.out.println("Key: " + change.getKey() + " → " + change.getValue());
+    }
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
 
-### Start and Wait for Completion
+## Creating VMs
+
+### Create a VM with Options
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuCreateOptions;
+
+try {
+    PveQemuCreateOptions options = PveQemuCreateOptions.builder()
+            .name("web-server")
+            .memory(4096)
+            .cores(4)
+            .sockets(1)
+            .ostype("l26")
+            .scsihw("virtio-scsi-pci")
+            .boot("order=scsi0;ide2;net0")
+            .agent(true)
+            .onboot(true)
+            .build();
+    
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .create(100, options)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("VM created!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Create a Minimal VM
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .create(101)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("VM 101 created with defaults!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Lifecycle Operations
+
+### Start a VM
 
 ```java
 try {
@@ -141,11 +189,11 @@ try {
     
     System.out.println("VM started successfully!");
 } catch (ProxmoxAPIError | InterruptedException e) {
-    System.err.println("Failed to start VM: " + e.getMessage());
+    e.printStackTrace();
 }
 ```
 
-### Stop a VM
+### Stop a VM (Hard)
 
 ```java
 try {
@@ -157,13 +205,13 @@ try {
             .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("VM stopped successfully!");
+    System.out.println("VM stopped!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
 
-### Shutdown a VM (Graceful)
+### Shutdown a VM (Graceful ACPI)
 
 ```java
 try {
@@ -175,82 +223,26 @@ try {
             .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("VM shutdown successfully!");
+    System.out.println("VM shutdown!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
 
-### Reboot a VM
+### Reboot / Reset / Suspend / Resume
 
 ```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .reboot()
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("VM rebooted successfully!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
+// Graceful reboot (ACPI)
+vm.reboot().waitForCompletion(proxmox).execute();
 
-### Reset a VM (Hard Reset)
+// Hard reset
+vm.reset().waitForCompletion(proxmox).execute();
 
-```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .reset()
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("VM reset successfully!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
+// Suspend
+vm.suspend().waitForCompletion(proxmox).execute();
 
-### Suspend a VM
-
-```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .suspend()
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("VM suspended successfully!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Resume a VM
-
-```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .resume()
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("VM resumed successfully!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+// Resume
+vm.resume().waitForCompletion(proxmox).execute();
 ```
 
 ### Delete a VM
@@ -265,7 +257,7 @@ try {
             .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("VM deleted successfully!");
+    System.out.println("VM deleted!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -273,11 +265,9 @@ try {
 
 ## VM Configuration
 
-### Update VM Configuration (Asynchronous)
+### Update Configuration (Asynchronous - POST)
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuConfigUpdateOptions;
-
 try {
     PveQemuConfigUpdateOptions options = PveQemuConfigUpdateOptions.builder()
             .memory(4096)
@@ -299,7 +289,7 @@ try {
 }
 ```
 
-### Update VM Configuration (Synchronous)
+### Update Configuration (Synchronous - PUT)
 
 ```java
 try {
@@ -329,12 +319,12 @@ try {
     PveTask task = proxmox.getNodes()
             .get("pve-node-01")
             .getQemu()
-            .get(9000)  // Template VMID
-            .cloneVm(100)  // New VMID
+            .get(9000)
+            .cloneVm(100)
             .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("VM cloned successfully!");
+    System.out.println("VM cloned!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -350,7 +340,7 @@ try {
             .name("web-server-01")
             .description("Web server cloned from template")
             .full(true)  // Full clone instead of linked clone
-            .storage("local-lvm")  // Target storage
+            .storage("local-lvm")
             .build();
     
     PveTask task = proxmox.getNodes()
@@ -361,37 +351,7 @@ try {
             .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("VM cloned with custom options!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Clone with Asynchronous Callback
-
-```java
-try {
-    PveQemuCloneOptions options = PveQemuCloneOptions.builder()
-            .name("app-server-01")
-            .description("Application server")
-            .build();
-    
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(9000)
-            .cloneVm(100, options)
-            .onCompletion(status -> {
-                if (status.isSuccessful()) {
-                    System.out.println("Clone completed successfully!");
-                    System.out.println("Exit status: " + status.getExitstatus());
-                } else {
-                    System.err.println("Clone failed: " + status.getExitstatus());
-                }
-            }, proxmox)
-            .execute();
-    
-    System.out.println("Clone task submitted, continuing...");
+    System.out.println("VM cloned with options!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -403,60 +363,260 @@ try {
 
 ```java
 try {
+    // Increase by 10GB
     PveTask task = proxmox.getNodes()
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .resize("scsi0", "+10G")  // Increase by 10GB
+            .resize("scsi0", "+10G")
             .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("Disk resized successfully!");
+    System.out.println("Disk resized!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
 
-### Resize with Absolute Size
+### Move a Disk
 
 ```java
-try {
-    PveTask task = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .resize("scsi0", "50G")  // Set to 50GB total
-            .waitForCompletion(proxmox)
-            .execute();
-    
-    System.out.println("Disk set to 50GB!");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Resize with Options
-
-```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuResizeOptions;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuMoveDiskOptions;
 
 try {
-    PveQemuResizeOptions options = PveQemuResizeOptions.builder()
-            .skiplock(true)
+    PveQemuMoveDiskOptions options = PveQemuMoveDiskOptions.builder()
+            .storage("fast-ssd")
+            .delete(true)  // Delete original after move
             .build();
     
     PveTask task = proxmox.getNodes()
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .resize("scsi0", "+20G", options)
+            .moveDisk("scsi0", options)
             .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("Disk resized with options!");
+    System.out.println("Disk moved!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
+```
+
+### Unlink Disks
+
+```java
+try {
+    proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .unlink("unused0")
+            .execute();
+    
+    System.out.println("Disk unlinked!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Backup
+
+### Create a Backup
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .backup()
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Backup completed!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Backup with Options
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuBackupOptions;
+
+try {
+    PveQemuBackupOptions options = PveQemuBackupOptions.builder()
+            .storage("backup-storage")
+            .mode("snapshot")
+            .compress("zstd")
+            .notesTemplate("{{guestname}} backup")
+            .build();
+    
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .backup(options)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Backup completed with options!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Migration
+
+### Migrate a VM to Another Node
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .migrate("pve-node-02")
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("VM migrated!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Online Migration with Storage
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .migrate("pve-node-02", true, "local-lvm")  // online, target storage
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Online migration completed!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Templates
+
+### Convert a VM to Template
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(9000)
+            .template()
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("VM converted to template!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Guest Agent
+
+The QEMU guest agent allows communication with the VM's operating system. The VM must have the `qemu-guest-agent` package installed and the agent enabled in the VM configuration.
+
+### System Information
+
+```java
+var agent = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .getAgent();
+
+try {
+    // Hostname
+    var hostname = agent.getHostName().execute();
+    System.out.println("Hostname: " + hostname);
+    
+    // OS info
+    var osInfo = agent.getOsInfo().execute();
+    System.out.println("OS: " + osInfo);
+    
+    // Time and timezone
+    var time = agent.getTime().execute();
+    var timezone = agent.getTimezone().execute();
+    
+    // Users
+    var users = agent.getUsers().execute();
+    
+    // vCPUs
+    var vcpus = agent.getVcpus().execute();
+    
+    // Network interfaces
+    var interfaces = agent.getNetworkInterfaces().execute();
+    
+    // Agent info
+    var info = agent.getInfo().execute();
+    
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Filesystem Operations
+
+```java
+try {
+    // Get filesystem info
+    var fsInfo = agent.getFsInfo().execute();
+    
+    // Freeze filesystems (for consistent snapshots)
+    var freezeResult = agent.fsFreeze().execute();
+    
+    // Check freeze status
+    var freezeStatus = agent.getFsFreezeStatus().execute();
+    
+    // Thaw filesystems
+    var thawResult = agent.fsThaw().execute();
+    
+    // Trim unused blocks
+    var trimResult = agent.fstrim().execute();
+    
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Guest Agent Commands
+
+```java
+try {
+    // Ping the agent
+    agent.ping().execute();
+    
+    // Graceful shutdown via agent
+    agent.shutdown().execute();
+    
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Cloud-Init
+
+Access the Cloud-Init configuration for a VM:
+
+```java
+var cloudInit = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .getCloudInit();
 ```
 
 ## VNC Access
@@ -464,8 +624,6 @@ try {
 ### Get VNC Proxy Information
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuVmVncProxy;
-
 try {
     PveQemuVmVncProxy vnc = proxmox.getNodes()
             .get("pve-node-01")
@@ -484,128 +642,92 @@ try {
 }
 ```
 
-## Snapshots
+## RRD Statistics
 
-For detailed snapshot management, see the [Snapshot Management](Snapshot-Management) guide.
-
-### Quick Example - Create and List Snapshots
+### Get VM Performance Data
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshot;
-import fr.freshperf.pve4j.entities.nodes.node.qemu.snapshot.PveQemuSnapshotCreateOptions;
-import java.util.List;
-
 try {
-    // Create a snapshot
-    PveQemuSnapshotCreateOptions options = PveQemuSnapshotCreateOptions.builder()
-            .description("Pre-upgrade backup")
-            .vmstate(false)
-            .build();
-    
-    proxmox.getNodes()
+    // Available timeframes: "hour", "day", "week", "month", "year"
+    List<PveQemuRrdDataPoint> rrdData = proxmox.getNodes()
             .get("pve-node-01")
             .getQemu()
             .get(100)
-            .getSnapshots()
-            .create("backup-snap", options)
-            .waitForCompletion(proxmox)
+            .getRrdData("hour")
             .execute();
     
-    // List all snapshots
-    List<PveQemuSnapshot> snapshots = proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .list()
-            .execute();
-    
-    for (PveQemuSnapshot snap : snapshots) {
-        System.out.println("Snapshot: " + snap.getName());
+    for (PveQemuRrdDataPoint point : rrdData) {
+        System.out.println("Data point: " + point);
     }
-    
-    // Rollback to a snapshot
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getQemu()
-            .get(100)
-            .getSnapshots()
-            .get("backup-snap")
-            .rollback(true)  // Auto-start after rollback
-            .waitForCompletion(proxmox)
-            .execute();
-    
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
 
-## Best Practices
-
-### 1. Always Handle Exceptions
+### With Options
 
 ```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuRrdDataOptions;
+
 try {
-    // VM operations
-} catch (ProxmoxAPIError e) {
-    System.err.println("API Error: " + e.getMessage());
-    System.err.println("Status Code: " + e.getStatusCode());
+    PveQemuRrdDataOptions options = PveQemuRrdDataOptions.builder()
+            .cf("AVERAGE")  // or "MAX"
+            .build();
+    
+    List<PveQemuRrdDataPoint> rrdData = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .getRrdData("day", options)
+            .execute();
+} catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
-} catch (InterruptedException e) {
-    System.err.println("Operation interrupted");
-    Thread.currentThread().interrupt();
 }
 ```
 
-### 2. Use Graceful Shutdown
+## Snapshots
 
-Prefer `shutdown()` over `stop()` when possible:
+For detailed snapshot management, see the [Snapshot Management](Snapshot-Management) guide.
 
-```java
-// Good - graceful shutdown
-vm.shutdown().waitForCompletion(proxmox).execute();
-
-// Less ideal - forced stop
-vm.stop().waitForCompletion(proxmox).execute();
-```
-
-### 3. Wait for Task Completion
-
-For critical operations, always wait for completion:
+### Quick Example
 
 ```java
-// Good
-PveTask task = vm.start().waitForCompletion(proxmox).execute();
+// Create a snapshot
+proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .getSnapshots()
+        .create("pre-upgrade", PveQemuSnapshotCreateOptions.builder()
+                .description("Before system upgrade")
+                .build())
+        .waitForCompletion(proxmox)
+        .execute();
 
-// Risky - task might still be running
-PveTask task = vm.start().execute();
-```
+// List snapshots
+List<PveQemuSnapshot> snapshots = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .getSnapshots()
+        .list()
+        .execute();
 
-### 4. Validate VMID
-
-```java
-int vmid = 100;
-if (vmid < 100) {
-    throw new IllegalArgumentException("VMID must be >= 100");
-}
-```
-
-### 5. Check VM Status Before Operations
-
-```java
-PveQemuStatus status = vm.getStatus().execute();
-if ("stopped".equals(status.getStatus())) {
-    vm.start().waitForCompletion(proxmox).execute();
-} else {
-    System.out.println("VM is already running");
-}
+// Rollback
+proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .getSnapshots()
+        .get("pre-upgrade")
+        .rollback()
+        .waitForCompletion(proxmox)
+        .execute();
 ```
 
 ## Next Steps
 
 - [Snapshot Management](Snapshot-Management) - Complete snapshot guide
-- [VM Configuration](VM-Configuration) - Advanced configuration options
-- [VM Cloning](VM-Cloning) - Detailed cloning guide
+- [Container Management](Container-Management) - LXC container operations
 - [Task Handling](Task-Handling) - Working with asynchronous tasks
 - [Firewall Management](Firewall-Management) - VM firewall configuration
-

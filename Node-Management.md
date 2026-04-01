@@ -7,7 +7,7 @@ This guide covers node-specific operations in PVE4J.
 - [Listing Nodes](#listing-nodes)
 - [Node Information](#node-information)
 - [Node Resources](#node-resources)
-- [Best Practices](#best-practices)
+- [Node Monitoring](#node-monitoring)
 
 ## Listing Nodes
 
@@ -300,9 +300,7 @@ public class NodeReporter {
 }
 ```
 
-## Best Practices
-
-### 1. Check Node Availability
+### Check Node Availability
 
 ```java
 public boolean isNodeOnline(Proxmox proxmox, String nodeName) {
@@ -321,7 +319,7 @@ public boolean isNodeOnline(Proxmox proxmox, String nodeName) {
 }
 ```
 
-### 2. Select Node for New VM
+### Select Node with Lowest Load
 
 ```java
 public String selectBestNode(Proxmox proxmox) 
@@ -341,45 +339,6 @@ public String selectBestNode(Proxmox proxmox)
             }))
             .map(PveNodesIndex::getNode)
             .orElse(null);
-}
-```
-
-### 3. Monitor Resource Usage
-
-```java
-public void monitorAllNodes(Proxmox proxmox) {
-    try {
-        List<PveNodesIndex> nodes = proxmox.getNodes()
-                .getIndex()
-                .execute();
-        
-        for (PveNodesIndex node : nodes) {
-            System.out.println("Node: " + node.getNode());
-            
-            if (node.getCpu() != null) {
-                double cpu = node.getCpu() * 100;
-                System.out.printf("CPU: %.2f%%%n", cpu);
-                
-                if (cpu > 80) {
-                    System.err.println("ALERT: High CPU usage on " + node.getNode());
-                }
-            }
-            
-            if (node.getMem() != null && node.getMaxmem() != null) {
-                double mem = (double) node.getMem() / node.getMaxmem() * 100;
-                System.out.printf("Memory: %.2f%%%n", mem);
-                
-                if (mem > 90) {
-                    System.err.println("ALERT: High memory usage on " + node.getNode());
-                }
-            }
-            
-            System.out.println();
-        }
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        e.printStackTrace();
-    }
 }
 ```
 

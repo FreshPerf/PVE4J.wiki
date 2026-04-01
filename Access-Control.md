@@ -8,8 +8,9 @@ This guide covers user, group, role, and permission management in PVE4J.
 - [Group Management](#group-management)
 - [Role Management](#role-management)
 - [Access Control Lists](#access-control-lists)
-- [Authentication](#authentication)
-- [Best Practices](#best-practices)
+- [Authentication Domains](#authentication-domains)
+- [Permission Checking](#permission-checking)
+- [Access Control Reports](#access-control-reports)
 
 ## User Management
 
@@ -202,13 +203,49 @@ public List<PveAccessAcl> getAclForUser(Proxmox proxmox, String userid)
 }
 ```
 
-## Authentication
+## Authentication Domains
+
+### List Authentication Domains
+
+```java
+import fr.freshperf.pve4j.entities.access.PveAccessDomain;
+import java.util.List;
+
+try {
+    List<PveAccessDomain> domains = proxmox.getAccess()
+            .getDomains()
+            .execute();
+    
+    for (PveAccessDomain domain : domains) {
+        System.out.println("Realm: " + domain.getRealm());
+        System.out.println("Type: " + domain.getType());
+        System.out.println("Comment: " + domain.getComment());
+        System.out.println("Default: " + domain.getDefaultRealm());
+        System.out.println("---");
+    }
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Get a Specific Domain
+
+```java
+try {
+    JsonElement domain = proxmox.getAccess()
+            .getDomain("pam")
+            .execute();
+    
+    System.out.println("Domain details: " + domain);
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
 
 ### Get Access Index
 
 ```java
 import fr.freshperf.pve4j.entities.access.PveAccessIndex;
-import java.util.List;
 
 try {
     List<PveAccessIndex> index = proxmox.getAccess()
@@ -236,33 +273,10 @@ try {
             .execute();
     
     System.out.println("Ticket: " + ticket.getTicket());
-    System.out.println("CSRF Token: " + ticket.getCsrfpreventiontoken());
+    System.out.println("CSRF Token: " + ticket.getCSRFPreventionToken());
     System.out.println("Username: " + ticket.getUsername());
 } catch (ProxmoxAPIError | InterruptedException e) {
     System.err.println("Authentication failed: " + e.getMessage());
-}
-```
-
-### List Authentication Domains
-
-```java
-import fr.freshperf.pve4j.entities.access.PveAccessDomain;
-import java.util.List;
-
-try {
-    List<PveAccessDomain> domains = proxmox.getAccess()
-            .getDomains()
-            .execute();
-    
-    for (PveAccessDomain domain : domains) {
-        System.out.println("Realm: " + domain.getRealm());
-        System.out.println("Type: " + domain.getType());
-        System.out.println("Comment: " + domain.getComment());
-        System.out.println("Default: " + domain.getDefaultRealm());
-        System.out.println("---");
-    }
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
 }
 ```
 
@@ -311,8 +325,6 @@ public class PermissionChecker {
     }
 }
 ```
-
-## User Management Operations
 
 ### List Users with Specific Role
 
@@ -367,19 +379,16 @@ public class AccessReporter {
                     .getIndex()
                     .execute();
             
+            List<PveAccessAcl> acls = proxmox.getAccess()
+                    .getAcl()
+                    .execute();
+            
             System.out.println("=== User Report ===\n");
             
             for (PveAccessUser user : users) {
                 System.out.println("User: " + user.getUserid());
                 System.out.println("Name: " + user.getFirstname() + " " + user.getLastname());
-                System.out.println("Email: " + user.getEmail());
                 System.out.println("Enabled: " + user.getEnable());
-                System.out.println("Groups: " + user.getGroups());
-                
-                // Get user's ACL entries
-                List<PveAccessAcl> acls = proxmox.getAccess()
-                        .getAcl()
-                        .execute();
                 
                 long aclCount = acls.stream()
                         .filter(acl -> "user".equals(acl.getType()))
@@ -426,157 +435,8 @@ public class AccessReporter {
 }
 ```
 
-## Best Practices
-
-### 1. Use API Tokens Instead of Passwords
-
-API tokens are more secure and can be easily revoked:
-
-```java
-// Good - using API token
-Proxmox proxmox = Proxmox.create(
-    "pve.example.com",
-    8006,
-    "automation@pve!readonly=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-);
-
-// Less secure - would require storing password
-// (tickets are short-lived and need refresh)
-```
-
-### 2. Implement Least Privilege
-
-Grant only the necessary permissions:
-
-```java
-// Check user permissions before performing operations
-public void performOperationWithCheck(Proxmox proxmox, String userid, int vmid) {
-    PermissionChecker checker = new PermissionChecker();
-    
-    if (!checker.hasVMAccess(proxmox, userid, vmid)) {
-        throw new SecurityException("User " + userid + " does not have access to VM " + vmid);
-    }
-    
-    // Proceed with operation
-}
-```
-
-### 3. Regular Access Audits
-
-```java
-public class AccessAuditor {
-    
-    public void auditUserAccess(Proxmox proxmox) {
-        try {
-            List<PveAccessUser> users = proxmox.getAccess()
-                    .getUsers()
-                    .getIndex()
-                    .execute();
-            
-            List<PveAccessUser> disabledUsers = users.stream()
-                    .filter(user -> Boolean.FALSE.equals(user.getEnable()))
-                    .collect(Collectors.toList());
-            
-            if (!disabledUsers.isEmpty()) {
-                System.out.println("Found " + disabledUsers.size() + " disabled users:");
-                disabledUsers.forEach(user -> 
-                        System.out.println("  - " + user.getUserid()));
-            }
-            
-            List<PveAccessUser> usersWithoutEmail = users.stream()
-                    .filter(user -> user.getEmail() == null || user.getEmail().isEmpty())
-                    .collect(Collectors.toList());
-            
-            if (!usersWithoutEmail.isEmpty()) {
-                System.out.println("Users without email:");
-                usersWithoutEmail.forEach(user -> 
-                        System.out.println("  - " + user.getUserid()));
-            }
-            
-        } catch (ProxmoxAPIError | InterruptedException e) {
-            e.printStackTrace();
-        }
-    }
-}
-```
-
-### 4. Document Custom Roles
-
-```java
-public void documentRoles(Proxmox proxmox) {
-    try {
-        List<PveAccessRole> roles = proxmox.getAccess()
-                .getRoles()
-                .getIndex()
-                .execute();
-        
-        List<PveAccessRole> customRoles = roles.stream()
-                .filter(role -> Boolean.FALSE.equals(role.getSpecial()))
-                .collect(Collectors.toList());
-        
-        System.out.println("=== Custom Roles ===");
-        for (PveAccessRole role : customRoles) {
-            System.out.println("Role: " + role.getRoleid());
-            System.out.println("Privileges: " + role.getPrivs());
-            System.out.println();
-        }
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        e.printStackTrace();
-    }
-}
-```
-
-### 5. Handle Authentication Errors
-
-```java
-public boolean authenticateUser(Proxmox proxmox, String username, String password) {
-    try {
-        PveAccessTicket ticket = proxmox.getAccess()
-                .getTicket(username, password)
-                .execute();
-        
-        return ticket.getTicket() != null;
-        
-    } catch (ProxmoxAPIError e) {
-        if (e.getStatusCode() == 401) {
-            System.err.println("Invalid credentials for " + username);
-        } else {
-            System.err.println("Authentication error: " + e.getMessage());
-        }
-        return false;
-        
-    } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        return false;
-    }
-}
-```
-
-## Common Roles
-
-Proxmox comes with several built-in roles:
-
-- **Administrator** - Full access to all resources
-- **PVEAdmin** - Can perform most operations except user management
-- **PVEDatastoreAdmin** - Manage storage and backups
-- **PVEVMAdmin** - Full VM/container management
-- **PVEAuditor** - Read-only access to all resources
-- **NoAccess** - No access (explicit deny)
-
-## Limitations
-
-Current limitations in access control:
-
-1. User creation/modification not yet implemented
-2. Group creation/modification not available
-3. Role creation/modification not supported
-4. ACL modifications not yet implemented
-
-These features are planned for future releases.
-
 ## Next Steps
 
-- [Client Configuration](Client-Configuration) - Authentication setup
-- [Security Configuration](Security-Configuration) - SSL/TLS security
-- [Getting Started](Getting-Started) - Initial setup with API tokens
+- [Authentication](Authentication) - Authentication setup
+- [Client Configuration](Client-Configuration) - Security configuration
+- [Pool Management](Pool-Management) - Permission delegation via pools

@@ -6,34 +6,31 @@ Welcome to the PVE4J documentation. This wiki provides comprehensive guides and 
 
 ### Getting Started
 - [Getting Started](Getting-Started) - Installation and basic setup
+- [Authentication](Authentication) - API tokens and password authentication
 - [Client Configuration](Client-Configuration) - Configure the Proxmox client
-- [Authentication](Authentication) - API tokens and authentication methods
 
 ### Core Concepts
+- [Request API](Request-API) - Understanding the fluent request API
 - [Task Handling](Task-Handling) - Working with asynchronous tasks
 - [Error Handling](Error-Handling) - Exception handling and troubleshooting
-- [Request API](Request-API) - Understanding the fluent request API
 
-### Virtual Machine Management
+### Resource Management
 - [VM Management](VM-Management) - Complete guide to QEMU VM operations
-- [Snapshot Management](Snapshot-Management) - VM snapshot operations
-
-### Container Management
 - [Container Management](Container-Management) - LXC container operations
+- [Snapshot Management](Snapshot-Management) - VM and container snapshot operations
 
-### Resource Pools
+### Infrastructure
+- [Node Management](Node-Management) - Working with individual nodes
+- [Cluster Operations](Cluster-Operations) - Cluster-wide operations and HA
+- [Storage Management](Storage-Management) - Storage pool management
 - [Pool Management](Pool-Management) - Resource pool operations
 
-### Cluster and Infrastructure
-- [Cluster Operations](Cluster-Operations) - Cluster-wide operations
-- [Node Management](Node-Management) - Working with individual nodes
-- [Storage Management](Storage-Management) - Storage pool management
-
-### Security and Access Control
+### Security
 - [Access Control](Access-Control) - Users, groups, roles, and permissions
+- [Firewall Management](Firewall-Management) - VM firewall configuration and rules
 
-### Advanced Topics
-- [Firewall Management](Firewall-Management) - VM firewall configuration
+### Community
+- [Contributing](Contributing) - How to contribute to PVE4J
 
 ## Quick Links
 
@@ -43,24 +40,8 @@ Welcome to the PVE4J documentation. This wiki provides comprehensive guides and 
 
 ## About This Library
 
-PVE4J is an open-source Java library that provides a modern, fluent interface for the Proxmox VE API. It is currently in active development, with core functionality fully implemented and additional features being added regularly.
-
-### Current Status
-
-The library is production-ready for most common use cases, including:
-- VM lifecycle management
-- Container operations
-- Cluster resource management
-- User and access control
-- Storage operations
-
-Some advanced features are still being developed. Check the implementation status in the main README for details.
-
-## Contributing
-
-We welcome contributions! Please see the [Contributing Guide](Contributing) for details on how to help improve PVE4J.
+PVE4J is an open-source Java library that provides a modern, fluent interface for the Proxmox VE API. Built with Java 21+ features like virtual threads and records, it covers the core Proxmox API surface including VM and container lifecycle, cluster management, access control, storage, firewall, snapshots, guest agent, and more.
 
 ## License
 
 PVE4J is licensed under the GNU General Public License v3.0.
-

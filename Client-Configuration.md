@@ -4,7 +4,7 @@ This guide covers how to configure the PVE4J client for different environments a
 
 ## Basic Client Creation
 
-### Using API Token (Recommended)
+### Using API Token
 
 The simplest way to create a client with an API token:
 
@@ -226,54 +226,15 @@ Run tests with:
                -Dtest.proxmox.token="root@pam!test=secret"
 ```
 
-## Configuration Best Practices
+## HTTP Client Configuration
 
-### 1. Never Hardcode Credentials
+PVE4J uses Java's built-in `HttpClient` under the hood. The client is automatically configured with:
 
-Bad:
-```java
-Proxmox proxmox = Proxmox.create("pve.example.com", 8006, "root@pam!app=secret-key");
-```
+- Connection timeout: Default system timeout
+- Request timeout: No timeout (long-running tasks are supported)
+- SSL context: Based on `SecurityConfig`
 
-Good:
-```java
-Proxmox proxmox = Proxmox.create(
-    System.getenv("PROXMOX_HOST"),
-    Integer.parseInt(System.getenv("PROXMOX_PORT")),
-    System.getenv("PROXMOX_TOKEN")
-);
-```
-
-### 2. Use Appropriate Security Settings
-
-- **Production**: Always use `SecurityConfig.secure()`
-- **Development**: Use `SecurityConfig.insecure()` only with self-signed certs
-- **CI/CD**: Configure proper SSL certificates rather than disabling verification
-
-### 3. Validate Configuration
-
-```java
-public static Proxmox createClient() {
-    String host = System.getenv("PROXMOX_HOST");
-    String portStr = System.getenv("PROXMOX_PORT");
-    String token = System.getenv("PROXMOX_TOKEN");
-    
-    if (host == null || portStr == null || token == null) {
-        throw new IllegalStateException("Proxmox configuration is incomplete");
-    }
-    
-    int port;
-    try {
-        port = Integer.parseInt(portStr);
-    } catch (NumberFormatException e) {
-        throw new IllegalStateException("Invalid port number: " + portStr);
-    }
-    
-    return Proxmox.create(host, port, token);
-}
-```
-
-### 4. Connection Pooling
+## Connection Pooling
 
 The Proxmox client can be reused across multiple requests. Create one instance and share it:
 
@@ -291,13 +252,13 @@ public class ProxmoxManager {
 }
 ```
 
-## HTTP Client Configuration
+## Shutdown
 
-PVE4J uses Java's built-in `HttpClient` under the hood. The client is automatically configured with:
+When you're done using PVE4J, shut down global resources (thread pools for async task management):
 
-- Connection timeout: Default system timeout
-- Request timeout: No timeout (long-running tasks are supported)
-- SSL context: Based on `SecurityConfig`
+```java
+Proxmox.shutdownGlobalResources();
+```
 
 ## Troubleshooting
 
@@ -331,5 +292,5 @@ PVE4J uses Java's built-in `HttpClient` under the hood. The client is automatica
 ## Next Steps
 
 - [Authentication](Authentication) - Detailed authentication guide
-- [Security Configuration](Security-Configuration) - Advanced security topics
+- [Request API](Request-API) - Understanding the request API
 - [Getting Started](Getting-Started) - Basic usage examples

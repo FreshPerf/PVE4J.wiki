@@ -6,8 +6,10 @@ This guide explains the fluent request API in PVE4J.
 
 - [ProxmoxRequest](#proxmoxrequest)
 - [Request Execution](#request-execution)
+- [Retry Configuration](#retry-configuration)
 - [Task Transformers](#task-transformers)
-- [Best Practices](#best-practices)
+- [Request Patterns](#request-patterns)
+- [Advanced Request Handling](#advanced-request-handling)
 
 ## ProxmoxRequest
 
@@ -139,6 +141,22 @@ PveTask task = proxmox.getNodes()
         .execute();
 ```
 
+### Task Timeout
+
+Set a maximum time to wait for task completion:
+
+```java
+PveTask task = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .cloneVm(200)
+        .waitForCompletion(proxmox)
+        .taskTimeout(Duration.ofMinutes(5))
+        .taskCheckDelay(Duration.ofSeconds(2))
+        .execute();
+```
+
 ### Asynchronous Callback
 
 Execute a callback when the task completes:
@@ -149,7 +167,7 @@ proxmox.getNodes()
         .getQemu()
         .get(100)
         .start()
-        .onCompletion(status -> {
+        .onCompletion((task, status) -> {
             if (status.isSuccessful()) {
                 System.out.println("Task completed successfully!");
             } else {
@@ -175,6 +193,9 @@ ProxmoxRequest.waitForCompletion(proxmox, task);
 
 // Or with custom polling interval
 ProxmoxRequest.waitForCompletion(proxmox, task, 5000);  // 5 second polling
+
+// Or with Duration and timeout
+ProxmoxRequest.waitForCompletion(proxmox, task, Duration.ofSeconds(2), Duration.ofMinutes(5));
 ```
 
 ## Request Patterns
@@ -364,52 +385,7 @@ public class VMWorkflow {
 }
 ```
 
-## Best Practices
-
-### 1. Handle Exceptions Properly
-
-```java
-try {
-    result = request.execute();
-} catch (ProxmoxAPIError e) {
-    // Handle API errors
-    System.err.println("API Error: " + e.getMessage());
-} catch (InterruptedException e) {
-    // Restore interrupt status
-    Thread.currentThread().interrupt();
-}
-```
-
-### 2. Use Appropriate Execution Mode
-
-```java
-// For quick operations - execute immediately
-PveVersion version = proxmox.getVersion().execute();
-
-// For long operations - wait for completion
-PveTask task = vm.clone(200).waitForCompletion(proxmox).execute();
-
-// For background operations - use callbacks
-vm.start().onCompletion(status -> {
-    // Handle completion
-}, proxmox).execute();
-```
-
-### 3. Chain Operations Logically
-
-```java
-// Good - logical flow
-PveQemuStatus status = vm.getStatus().execute();
-if ("stopped".equals(status.getStatus())) {
-    vm.start().waitForCompletion(proxmox).execute();
-}
-
-// Less ideal - unnecessary waiting
-vm.start().execute(); // Don't know if it completed
-Thread.sleep(5000); // Arbitrary wait
-```
-
-### 4. Reuse Request Objects When Appropriate
+### Reuse Request Objects
 
 ```java
 // Define request once
@@ -421,32 +397,14 @@ Thread.sleep(5000);
 PveQemuStatus status2 = statusRequest.execute();
 ```
 
-### 5. Clean Up Resources
-
-```java
-ExecutorService executor = Executors.newFixedThreadPool(10);
-try {
-    // Your parallel operations
-} finally {
-    executor.shutdown();
-    try {
-        if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
-            executor.shutdownNow();
-        }
-    } catch (InterruptedException e) {
-        executor.shutdownNow();
-        Thread.currentThread().interrupt();
-    }
-}
-```
-
 ## Request Lifecycle
 
 ```
 1. Request Creation
    ↓
 2. Configuration (optional)
-   - waitForCompletion()
+   - retry() / retryDelay()
+   - waitForCompletion() / taskTimeout() / taskCheckDelay()
    - onCompletion()
    ↓
 3. Execution

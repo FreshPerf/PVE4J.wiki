@@ -134,7 +134,7 @@ public ProxmoxRequest<PveTask> start() {
 
 ### Unit Tests
 
-Write unit tests for all new functionality:
+Write unit tests for all new functionality using JUnit 5 + Mockito + AssertJ:
 
 ```java
 import org.junit.jupiter.api.Test;
@@ -183,7 +183,7 @@ void testStartVM() throws ProxmoxAPIError, InterruptedException {
 ./gradlew test
 
 # Run specific test class
-./gradlew test --tests "PveQemuVmTest"
+./gradlew test --tests "fr.freshperf.pve4j.ProxmoxTest"
 
 # Run tests matching pattern
 ./gradlew test --tests "*VM*"
@@ -224,16 +224,6 @@ git commit -m "Add snapshot support for QEMU VMs
 - Update documentation"
 ```
 
-Good commit message format:
-```
-Short summary (50 chars or less)
-
-More detailed explanation if needed. Wrap at 72 characters.
-
-- Bullet points for specific changes
-- Reference issue numbers if applicable (#123)
-```
-
 ### 4. Keep Your Branch Updated
 
 ```bash
@@ -241,105 +231,51 @@ git fetch upstream
 git rebase upstream/main
 ```
 
-### 5. Push to Your Fork
+### 5. Push and Create Pull Request
 
 ```bash
 git push origin feature/my-new-feature
 ```
 
-### 6. Create Pull Request
-
-1. Go to your fork on GitHub
-2. Click "New Pull Request"
-3. Select your feature branch
-4. Fill in the PR template:
-   - **Title**: Clear, descriptive title
-   - **Description**: What changes were made and why
-   - **Testing**: How you tested the changes
-   - **Related Issues**: Link to any related issues
-
-### 7. Code Review
-
-- Respond to review comments promptly
-- Make requested changes in new commits
-- Keep discussion professional and constructive
-- Be open to feedback
-
-### 8. Merge
-
-Once approved, a maintainer will merge your PR.
+Then create a PR on GitHub with:
+- **Title**: Clear, descriptive title
+- **Description**: What changes were made and why
+- **Testing**: How you tested the changes
+- **Related Issues**: Link to any related issues
 
 ## Areas for Contribution
 
-We particularly welcome contributions in these areas:
+We welcome contributions in these areas:
 
-### High Priority
+### Documentation
 
-1. **Missing API Endpoints**
-   - Snapshot management (create, delete, rollback)
-   - Backup operations
-   - Pool management
-   - Network configuration
+- More code examples
+- Tutorial articles
+- Troubleshooting guides
 
-2. **Documentation**
-   - More code examples
-   - Tutorial articles
-   - API reference documentation
-   - Troubleshooting guides
+### Testing
 
-3. **Testing**
-   - Increase test coverage
-   - Integration test improvements
-   - Mock server for unit tests
+- Increase test coverage
+- Integration test improvements
+- Mock server for unit tests
 
-### Medium Priority
+### Features
 
-4. **Features**
-   - Asynchronous API improvements
-   - Reactive programming support
-   - Connection pooling optimizations
-   - Caching strategies
+- Missing API endpoints
+- Asynchronous API improvements
+- Reactive programming support
 
-5. **Developer Experience**
-   - Builder pattern improvements
-   - Better error messages
-   - Validation improvements
+### Developer Experience
 
-### Lower Priority (but still welcome!)
+- Builder pattern improvements
+- Better error messages
+- Validation improvements
 
-6. **Infrastructure**
-   - CI/CD improvements
-   - Performance benchmarks
-   - Code quality tools
-   - Release automation
+### Infrastructure
 
-7. **Examples**
-   - Sample applications
-   - Use case demonstrations
-   - Best practice examples
-
-## Specific Contribution Ideas
-
-### Easy (Good First Issue)
-
-- Add JavaDoc to undocumented methods
-- Fix typos in documentation
-- Add more unit tests
-- Improve error messages
-
-### Medium
-
-- Implement missing API endpoints
-- Add new builder options
-- Improve existing tests
-- Write tutorials
-
-### Advanced
-
-- Design new features
-- Performance optimizations
-- Architecture improvements
-- Integration with other tools
+- CI/CD improvements
+- Performance benchmarks
+- Release automation
 
 ## Code Review Guidelines
 

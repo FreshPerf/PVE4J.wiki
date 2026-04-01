@@ -8,7 +8,9 @@ This guide covers cluster-wide operations in PVE4J.
 - [Cluster Resources](#cluster-resources)
 - [Resource Filtering](#resource-filtering)
 - [VMID Management](#vmid-management)
-- [Best Practices](#best-practices)
+- [High Availability](#high-availability)
+- [Resource Monitoring](#resource-monitoring)
+- [Load Balancing](#load-balancing)
 
 ## Cluster Information
 
@@ -45,7 +47,7 @@ try {
     for (PveClusterStatus member : status) {
         System.out.println("Name: " + member.getName());
         System.out.println("Type: " + member.getType());
-        System.out.println("Status: " + member.getOnline());
+        System.out.println("Online: " + member.getOnline());
         System.out.println("---");
     }
 } catch (ProxmoxAPIError | InterruptedException e) {
@@ -179,11 +181,124 @@ try {
 try {
     Integer vmid = proxmox.getCluster().getNextId().execute();
     
-    System.out.println("Creating VM with VMID: " + vmid);
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .create(vmid, PveQemuCreateOptions.builder()
+                    .name("new-vm")
+                    .memory(2048)
+                    .cores(2)
+                    .build())
+            .waitForCompletion(proxmox)
+            .execute();
     
-    // Use the VMID for VM creation operations
-    // (VM creation methods to be implemented)
+    System.out.println("Created VM with VMID: " + vmid);
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## High Availability
+
+PVE4J supports managing Proxmox HA (High Availability) resources.
+
+### List HA Resources
+
+```java
+import fr.freshperf.pve4j.entities.cluster.ha.PveHaResource;
+
+try {
+    List<PveHaResource> resources = proxmox.getCluster()
+            .getHa()
+            .listResources()
+            .execute();
     
+    for (PveHaResource resource : resources) {
+        System.out.println("HA Resource: " + resource);
+    }
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Get a Specific HA Resource
+
+```java
+try {
+    PveHaResource resource = proxmox.getCluster()
+            .getHa()
+            .getResource("vm:100")
+            .execute();
+    
+    System.out.println("HA Resource: " + resource);
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Create an HA Resource
+
+```java
+try {
+    // Simple creation
+    proxmox.getCluster()
+            .getHa()
+            .createResource("vm:100")
+            .execute();
+    
+    System.out.println("HA resource created!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Create with Options
+
+```java
+import fr.freshperf.pve4j.entities.cluster.ha.PveHaResourceCreateOptions;
+
+try {
+    PveHaResourceCreateOptions options = PveHaResourceCreateOptions.builder()
+            // configure options as needed
+            .build();
+    
+    proxmox.getCluster()
+            .getHa()
+            .createResource("vm:100", options)
+            .execute();
+    
+    System.out.println("HA resource created with options!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Set HA Resource State
+
+```java
+try {
+    // Possible states: "started", "stopped", "disabled", "ignored"
+    proxmox.getCluster()
+            .getHa()
+            .setResourceState("vm:100", "started")
+            .execute();
+    
+    System.out.println("HA resource state updated!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Delete an HA Resource
+
+```java
+try {
+    proxmox.getCluster()
+            .getHa()
+            .deleteResource("vm:100")
+            .execute();
+    
+    System.out.println("HA resource deleted!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -272,33 +387,12 @@ public class ClusterStats {
             System.out.println("Running: " + runningVMs);
             System.out.println("Stopped: " + stoppedVMs);
             
-            // Node statistics
-            List<PveClusterResources> nodes = proxmox.getCluster()
-                    .getResources("node")
-                    .execute();
-            
-            System.out.println("\n=== Node Statistics ===");
-            for (PveClusterResources node : nodes) {
-                System.out.println("Node: " + node.getNode());
-                
-                if (node.getCpu() != null) {
-                    System.out.printf("  CPU Usage: %.2f%%%n", node.getCpu() * 100);
-                }
-                
-                if (node.getMem() != null && node.getMaxmem() != null) {
-                    double memUsage = (double) node.getMem() / node.getMaxmem() * 100;
-                    System.out.printf("  Memory Usage: %.2f%%%n", memUsage);
-                }
-            }
-            
         } catch (ProxmoxAPIError | InterruptedException e) {
             e.printStackTrace();
         }
     }
 }
 ```
-
-## Cluster Health Monitoring
 
 ### Check Cluster Health
 
@@ -320,43 +414,6 @@ public boolean isClusterHealthy(Proxmox proxmox) {
     } catch (Exception e) {
         System.err.println("Failed to check cluster health: " + e.getMessage());
         return false;
-    }
-}
-```
-
-### Monitor Resource Utilization
-
-```java
-public void monitorResourceUtilization(Proxmox proxmox) {
-    try {
-        List<PveClusterResources> nodes = proxmox.getCluster()
-                .getResources("node")
-                .execute();
-        
-        for (PveClusterResources node : nodes) {
-            System.out.println("Node: " + node.getNode());
-            
-            if (node.getCpu() != null) {
-                double cpuPercent = node.getCpu() * 100;
-                System.out.printf("  CPU: %.2f%%%n", cpuPercent);
-                
-                if (cpuPercent > 80) {
-                    System.err.println("  WARNING: High CPU usage!");
-                }
-            }
-            
-            if (node.getMem() != null && node.getMaxmem() != null) {
-                double memPercent = (double) node.getMem() / node.getMaxmem() * 100;
-                System.out.printf("  Memory: %.2f%%%n", memPercent);
-                
-                if (memPercent > 90) {
-                    System.err.println("  WARNING: High memory usage!");
-                }
-            }
-        }
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        e.printStackTrace();
     }
 }
 ```
@@ -386,7 +443,7 @@ public String findLeastLoadedNode(Proxmox proxmox)
 }
 ```
 
-### Distribute VMs Across Nodes
+### VM Distribution Across Nodes
 
 ```java
 public Map<String, Integer> getVMDistribution(Proxmox proxmox) 
@@ -413,143 +470,9 @@ public Map<String, Integer> getVMDistribution(Proxmox proxmox)
 }
 ```
 
-## Best Practices
-
-### 1. Cache Cluster Information
-
-For frequently accessed data, consider caching:
-
-```java
-public class ClusterCache {
-    private List<PveClusterResources> cachedResources;
-    private long lastUpdate;
-    private static final long CACHE_DURATION = 30000; // 30 seconds
-    
-    public List<PveClusterResources> getResources(Proxmox proxmox) 
-            throws ProxmoxAPIError, InterruptedException {
-        
-        long now = System.currentTimeMillis();
-        
-        if (cachedResources == null || (now - lastUpdate) > CACHE_DURATION) {
-            cachedResources = proxmox.getCluster().getResources().execute();
-            lastUpdate = now;
-        }
-        
-        return new ArrayList<>(cachedResources);
-    }
-}
-```
-
-### 2. Handle Cluster-Wide Operations Carefully
-
-```java
-public void stopAllVMs(Proxmox proxmox) {
-    try {
-        List<PveClusterResources> vms = proxmox.getCluster()
-                .getResources("vm")
-                .execute();
-        
-        List<PveClusterResources> runningVMs = vms.stream()
-                .filter(vm -> "running".equals(vm.getStatus()))
-                .collect(Collectors.toList());
-        
-        System.out.println("Found " + runningVMs.size() + " running VMs");
-        System.out.println("Are you sure you want to stop all VMs? (This is a destructive operation)");
-        
-        // Add confirmation logic here
-        
-        for (PveClusterResources vm : runningVMs) {
-            try {
-                proxmox.getNodes()
-                        .get(vm.getNode())
-                        .getQemu()
-                        .get(vm.getVmid())
-                        .shutdown()
-                        .execute();
-                
-                System.out.println("Stopped VM " + vm.getVmid());
-                
-                // Add delay to avoid overwhelming the cluster
-                Thread.sleep(2000);
-                
-            } catch (Exception e) {
-                System.err.println("Failed to stop VM " + vm.getVmid() + ": " + e.getMessage());
-            }
-        }
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        e.printStackTrace();
-    }
-}
-```
-
-### 3. Monitor Cluster Health Regularly
-
-```java
-public class ClusterHealthMonitor implements Runnable {
-    private final Proxmox proxmox;
-    private final long interval;
-    
-    public ClusterHealthMonitor(Proxmox proxmox, long intervalMillis) {
-        this.proxmox = proxmox;
-        this.interval = intervalMillis;
-    }
-    
-    @Override
-    public void run() {
-        while (!Thread.currentThread().isInterrupted()) {
-            try {
-                checkHealth();
-                Thread.sleep(interval);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-    }
-    
-    private void checkHealth() {
-        try {
-            List<PveClusterStatus> status = proxmox.getCluster()
-                    .getStatus()
-                    .execute();
-            
-            for (PveClusterStatus member : status) {
-                if (!Boolean.TRUE.equals(member.getOnline())) {
-                    System.err.println("ALERT: Node " + member.getName() + " is offline!");
-                }
-            }
-            
-        } catch (Exception e) {
-            System.err.println("Health check failed: " + e.getMessage());
-        }
-    }
-}
-```
-
-### 4. Use Resource Filtering
-
-Always filter resources when possible to reduce data transfer:
-
-```java
-// Good - filtered
-List<PveClusterResources> vms = proxmox.getCluster()
-        .getResources("vm")
-        .execute();
-
-// Less efficient - unfiltered
-List<PveClusterResources> all = proxmox.getCluster()
-        .getResources()
-        .execute();
-List<PveClusterResources> vms = all.stream()
-        .filter(r -> "qemu".equals(r.getType()) || "lxc".equals(r.getType()))
-        .collect(Collectors.toList());
-```
-
 ## Next Steps
 
 - [Node Management](Node-Management) - Node-specific operations
 - [VM Management](VM-Management) - Virtual machine management
 - [Container Management](Container-Management) - LXC containers
 - [Storage Management](Storage-Management) - Storage operations
-

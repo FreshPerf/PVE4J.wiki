@@ -58,9 +58,17 @@ PveTaskStatus status = proxmox.getTaskStatus(task).execute();
 
 if (status.isSuccessful()) {
     System.out.println("Task completed successfully!");
-} else {
+} else if (status.isCompleted()) {
     System.err.println("Task failed: " + status.getExitstatus());
+} else {
+    System.out.println("Task is still running...");
 }
+```
+
+### Get Task Status by Node and UPID
+
+```java
+PveTaskStatus status = proxmox.getTaskStatus("pve-node-01", upid).execute();
 ```
 
 ## Waiting for Task Completion
@@ -113,6 +121,22 @@ PveTask task = proxmox.getNodes()
         .execute();
 ```
 
+### Task Timeout
+
+Set a maximum time to wait for task completion:
+
+```java
+PveTask task = proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .cloneVm(200)
+        .waitForCompletion(proxmox)
+        .taskTimeout(Duration.ofMinutes(10))
+        .taskCheckDelay(Duration.ofSeconds(2))
+        .execute();
+```
+
 ### Static Wait Method
 
 You can also wait for task completion after execution using the static helper:
@@ -130,6 +154,9 @@ ProxmoxRequest.waitForCompletion(proxmox, task);
 
 // Or specify custom polling interval
 ProxmoxRequest.waitForCompletion(proxmox, task, 5000);  // 5 second polling
+
+// Or with Duration and timeout
+ProxmoxRequest.waitForCompletion(proxmox, task, Duration.ofSeconds(2), Duration.ofMinutes(5));
 ```
 
 ### Manual Polling (Advanced)
@@ -168,7 +195,7 @@ try {
             .getQemu()
             .get(100)
             .start()
-            .onCompletion(status -> {
+            .onCompletion((task, status) -> {
                 if (status.isSuccessful()) {
                     System.out.println("VM started successfully!");
                 } else {
@@ -220,7 +247,7 @@ Submit task and handle completion asynchronously:
 
 ```java
 vm.start()
-  .onCompletion(status -> {
+  .onCompletion((task, status) -> {
       System.out.println("Task completed!");
   }, proxmox)
   .execute();
@@ -231,12 +258,10 @@ System.out.println("Task running in background");
 
 **Use Case**: When you want to perform other work while task runs.
 
-### Pattern 4: Multiple Tasks with Callbacks
+### Pattern 4: Multiple Tasks with Parallel Execution
 
 ```java
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 
 ExecutorService executor = Executors.newFixedThreadPool(5);
 
@@ -266,7 +291,7 @@ executor.shutdown();
 
 **Use Case**: Starting multiple VMs in parallel.
 
-## Error Handling
+## Error Handling for Tasks
 
 ### Task Failures
 
@@ -336,7 +361,7 @@ while (running) {
     
     System.out.println("Status: " + status.getStatus());
     
-    if (!"running".equals(status.getStatus())) {
+    if (status.isCompleted()) {
         running = false;
         
         if (status.isSuccessful()) {
@@ -348,114 +373,22 @@ while (running) {
 }
 ```
 
-### Task with Progress Indicator
-
-```java
-PveTask task = vm.cloneVm(200).execute();
-
-System.out.print("Cloning VM");
-
-boolean running = true;
-while (running) {
-    Thread.sleep(1000);
-    System.out.print(".");
-    
-    PveTaskStatus status = proxmox.getTaskStatus(task).execute();
-    
-    if (!"running".equals(status.getStatus())) {
-        running = false;
-        System.out.println();
-        
-        if (status.isSuccessful()) {
-            System.out.println("Clone completed!");
-        } else {
-            System.err.println("Clone failed!");
-        }
-    }
-}
-```
-
-## Best Practices
-
-### 1. Always Handle Interruptions
-
-```java
-try {
-    PveTask task = vm.start()
-            .waitForCompletion(proxmox)
-            .execute();
-} catch (InterruptedException e) {
-    System.err.println("Task interrupted");
-    Thread.currentThread().interrupt();  // Restore interrupt status
-}
-```
-
-### 2. Use Appropriate Wait Strategy
-
-- **Quick operations** (start, stop): Use `waitForCompletion()`
-- **Long operations** (clone, backup): Consider async callbacks
-- **Multiple operations**: Use parallel execution with ExecutorService
-
-### 3. Check Task Status
-
-```java
-PveTask task = vm.start().waitForCompletion(proxmox).execute();
-
-PveTaskStatus status = proxmox.getTaskStatus(task).execute();
-if (!status.isSuccessful()) {
-    throw new RuntimeException("VM start failed: " + status.getExitstatus());
-}
-```
-
-### 4. Implement Timeouts for Long Operations
-
-```java
-ExecutorService executor = Executors.newSingleThreadExecutor();
-try {
-    Future<PveTask> future = executor.submit(() ->
-        vm.cloneVm(200).waitForCompletion(proxmox).execute()
-    );
-    
-    PveTask task = future.get(300, TimeUnit.SECONDS);  // 5 minute timeout
-} catch (TimeoutException e) {
-    System.err.println("Clone operation timed out");
-} finally {
-    executor.shutdown();
-}
-```
-
-### 5. Resource Cleanup
-
-```java
-ExecutorService executor = Executors.newFixedThreadPool(10);
-try {
-    // Your parallel tasks here
-} finally {
-    executor.shutdown();
-    try {
-        if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
-            executor.shutdownNow();
-        }
-    } catch (InterruptedException e) {
-        executor.shutdownNow();
-        Thread.currentThread().interrupt();
-    }
-}
-```
-
 ## Common Task Types
 
-- **qmstart** - Start QEMU VM
-- **qmstop** - Stop QEMU VM
-- **qmshutdown** - Shutdown QEMU VM
-- **qmreboot** - Reboot QEMU VM
-- **qmclone** - Clone QEMU VM
-- **qmresize** - Resize QEMU disk
-- **qmdestroy** - Delete QEMU VM
-- **qmconfig** - Update QEMU configuration
-- **vzcreate** - Create LXC container
-- **vzstart** - Start LXC container
-- **vzstop** - Stop LXC container
+| Task Type | Description |
+|---|---|
+| `qmstart` | Start QEMU VM |
+| `qmstop` | Stop QEMU VM |
+| `qmshutdown` | Shutdown QEMU VM |
+| `qmreboot` | Reboot QEMU VM |
+| `qmclone` | Clone QEMU VM |
+| `qmresize` | Resize QEMU disk |
+| `qmdestroy` | Delete QEMU VM |
+| `qmconfig` | Update QEMU configuration |
+| `vzcreate` | Create LXC container |
+| `vzstart` | Start LXC container |
+| `vzstop` | Stop LXC container |
+| `vzdump` | Backup operation |
 
 ## Next Steps
 

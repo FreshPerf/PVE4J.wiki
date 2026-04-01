@@ -8,7 +8,9 @@ This guide covers storage management operations in PVE4J.
 - [Storage Information](#storage-information)
 - [Storage Content](#storage-content)
 - [Storage Statistics](#storage-statistics)
-- [Best Practices](#best-practices)
+- [Storage Operations](#storage-operations)
+- [Storage Monitoring](#storage-monitoring)
+- [Common Storage Types](#common-storage-types)
 
 ## Listing Storage
 
@@ -100,6 +102,8 @@ try {
     e.printStackTrace();
 }
 ```
+
+## Storage Content
 
 ### Get Storage Content
 
@@ -304,34 +308,6 @@ public void listVMDisks(Proxmox proxmox, String node, String storage) {
 }
 ```
 
-### Calculate Total Storage Usage by VM
-
-```java
-public Map<Integer, Long> calculateVMStorageUsage(Proxmox proxmox, String node, String storage) 
-        throws ProxmoxAPIError, InterruptedException {
-    
-    List<PveStorageContent> content = proxmox.getNodes()
-            .get(node)
-            .getStorage()
-            .get(storage)
-            .getContent()
-            .execute();
-    
-    Map<Integer, Long> vmUsage = new HashMap<>();
-    
-    for (PveStorageContent item : content) {
-        if (item.getVmid() != null && item.getSize() != null) {
-            vmUsage.put(item.getVmid(), 
-                    vmUsage.getOrDefault(item.getVmid(), 0L) + item.getSize());
-        }
-    }
-    
-    return vmUsage;
-}
-```
-
-## Storage Report Generation
-
 ### Generate Storage Report
 
 ```java
@@ -390,210 +366,18 @@ public class StorageReporter {
 
 ### Local Storage
 
-```java
-// Local directory storage
-// Type: "dir"
-// Common uses: ISO images, container templates, backups
-
-// Local LVM storage
-// Type: "lvm" or "lvmthin"
-// Common uses: VM disks, high-performance storage
-```
+- **Type `dir`** - Local directory storage. Common for ISO images, container templates, backups.
+- **Type `lvm` / `lvmthin`** - Local LVM storage. Common for VM disks, high-performance workloads.
 
 ### Network Storage
 
-```java
-// NFS storage
-// Type: "nfs"
-// Common uses: Shared storage across nodes
-
-// CIFS/SMB storage
-// Type: "cifs"
-// Common uses: Windows file shares
-
-// GlusterFS
-// Type: "glusterfs"
-// Common uses: Distributed storage
-
-// Ceph RBD
-// Type: "rbd"
-// Common uses: Distributed block storage
-```
-
-## Best Practices
-
-### 1. Monitor Storage Usage Regularly
-
-```java
-ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-
-scheduler.scheduleAtFixedRate(() -> {
-    try {
-        List<PveStorageIndex> storage = proxmox.getNodes()
-                .get("pve-node-01")
-                .getStorage()
-                .getIndex()
-                .execute();
-        
-        for (PveStorageIndex pool : storage) {
-            PveStorageStatus status = proxmox.getNodes()
-                    .get("pve-node-01")
-                    .getStorage()
-                    .get(pool.getStorage())
-                    .getStatus()
-                    .execute();
-            
-            if (status.getTotal() != null && status.getUsed() != null) {
-                double usage = (double) status.getUsed() / status.getTotal() * 100;
-                
-                if (usage > 90) {
-                    System.err.println("ALERT: Storage " + pool.getStorage() + 
-                            " is " + String.format("%.2f", usage) + "% full");
-                }
-            }
-        }
-    } catch (Exception e) {
-        System.err.println("Storage monitoring failed: " + e.getMessage());
-    }
-}, 0, 5, TimeUnit.MINUTES);
-```
-
-### 2. Choose Appropriate Storage for Workload
-
-```java
-public String selectStorageForVM(Proxmox proxmox, String node, boolean highPerformance) 
-        throws ProxmoxAPIError, InterruptedException {
-    
-    List<PveStorageIndex> storage = proxmox.getNodes()
-            .get(node)
-            .getStorage()
-            .getIndex()
-            .execute();
-    
-    if (highPerformance) {
-        // Prefer local LVM for high performance
-        return storage.stream()
-                .filter(s -> "lvmthin".equals(s.getType()) || "lvm".equals(s.getType()))
-                .filter(s -> Boolean.TRUE.equals(s.getActive()))
-                .findFirst()
-                .map(PveStorageIndex::getStorage)
-                .orElse(null);
-    } else {
-        // Use any available storage
-        return storage.stream()
-                .filter(s -> Boolean.TRUE.equals(s.getActive()))
-                .findFirst()
-                .map(PveStorageIndex::getStorage)
-                .orElse(null);
-    }
-}
-```
-
-### 3. Verify Storage Before Operations
-
-```java
-public void createVMWithStorageCheck(Proxmox proxmox, String node, String storage, long diskSize) {
-    try {
-        PveStorageStatus status = proxmox.getNodes()
-                .get(node)
-                .getStorage()
-                .get(storage)
-                .getStatus()
-                .execute();
-        
-        if (status.getAvail() == null || status.getAvail() < diskSize) {
-            throw new IllegalStateException("Insufficient storage space");
-        }
-        
-        if (!Boolean.TRUE.equals(status.getActive())) {
-            throw new IllegalStateException("Storage is not active");
-        }
-        
-        // Proceed with VM creation
-        System.out.println("Storage check passed, creating VM...");
-        
-    } catch (ProxmoxAPIError | InterruptedException e) {
-        System.err.println("Storage check failed: " + e.getMessage());
-    }
-}
-```
-
-### 4. Handle Storage Errors Gracefully
-
-```java
-public PveStorageStatus getStorageStatusSafely(Proxmox proxmox, String node, String storage) {
-    try {
-        return proxmox.getNodes()
-                .get(node)
-                .getStorage()
-                .get(storage)
-                .getStatus()
-                .execute();
-                
-    } catch (ProxmoxAPIError e) {
-        if (e.getStatusCode() == 500) {
-            System.err.println("Storage " + storage + " is not accessible");
-        } else {
-            System.err.println("Failed to get storage status: " + e.getMessage());
-        }
-        return null;
-        
-    } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        return null;
-    }
-}
-```
-
-### 5. Cache Storage Information
-
-```java
-public class StorageCache {
-    private final Map<String, PveStorageStatus> cache = new ConcurrentHashMap<>();
-    private final Map<String, Long> timestamps = new ConcurrentHashMap<>();
-    private static final long CACHE_DURATION = 60000; // 1 minute
-    
-    public PveStorageStatus getStatus(Proxmox proxmox, String node, String storage) 
-            throws ProxmoxAPIError, InterruptedException {
-        
-        String key = node + ":" + storage;
-        long now = System.currentTimeMillis();
-        
-        PveStorageStatus cached = cache.get(key);
-        Long timestamp = timestamps.get(key);
-        
-        if (cached != null && timestamp != null && (now - timestamp) < CACHE_DURATION) {
-            return cached;
-        }
-        
-        PveStorageStatus status = proxmox.getNodes()
-                .get(node)
-                .getStorage()
-                .get(storage)
-                .getStatus()
-                .execute();
-        
-        cache.put(key, status);
-        timestamps.put(key, now);
-        
-        return status;
-    }
-}
-```
-
-## Limitations
-
-Current limitations in storage management:
-
-1. Storage creation/deletion not yet implemented
-2. Storage configuration updates not available
-3. Some storage type-specific operations pending
-
-These features are planned for future releases.
+- **Type `nfs`** - NFS storage. Shared storage across cluster nodes.
+- **Type `cifs`** - CIFS/SMB storage. Windows file shares.
+- **Type `glusterfs`** - GlusterFS. Distributed storage.
+- **Type `rbd`** - Ceph RBD. Distributed block storage.
 
 ## Next Steps
 
 - [Cluster Operations](Cluster-Operations) - Cluster-wide storage view
 - [VM Management](VM-Management) - VM disk operations
 - [Node Management](Node-Management) - Node storage operations
-

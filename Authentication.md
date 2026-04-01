@@ -8,8 +8,10 @@ This guide covers authentication methods and API token management in PVE4J.
 - [Creating API Tokens](#creating-api-tokens)
 - [Using API Tokens](#using-api-tokens)
 - [Token Security](#token-security)
+- [Password Authentication](#password-authentication)
 - [Ticket Authentication](#ticket-authentication)
-- [Best Practices](#best-practices)
+- [Common Authentication Patterns](#common-authentication-patterns)
+- [Troubleshooting Authentication](#troubleshooting-authentication)
 
 ## API Tokens
 
@@ -158,9 +160,7 @@ proxmox.token=root@pam!automation=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 
 ## Token Security
 
-### Security Best Practices
-
-#### 1. Never Hardcode Tokens
+### Never Hardcode Tokens
 
 ```java
 // BAD - hardcoded token
@@ -177,7 +177,7 @@ Proxmox proxmox = Proxmox.create(
 );
 ```
 
-#### 2. Use Least Privilege
+### Use Least Privilege
 
 ```bash
 # Create limited token for specific operations
@@ -187,7 +187,7 @@ pveum user token add automation@pve readonly --privsep 1
 pveum acl modify /vms -token 'automation@pve!readonly' -role PVEAuditor
 ```
 
-#### 3. Rotate Tokens Regularly
+### Rotate Tokens Regularly
 
 ```java
 public class TokenRotation {
@@ -200,7 +200,7 @@ public class TokenRotation {
 }
 ```
 
-#### 4. Set Expiration Dates
+### Set Expiration Dates
 
 When creating tokens, set expiration dates for better security:
 
@@ -208,7 +208,7 @@ When creating tokens, set expiration dates for better security:
 pveum user token add root@pam temp --expire "2025-12-31"
 ```
 
-#### 5. Monitor Token Usage
+### Monitor Token Usage
 
 Regularly audit which tokens are in use and revoke unused ones.
 
@@ -244,15 +244,6 @@ public class SecureConfig {
     }
 }
 ```
-
-#### Secret Management Systems
-
-Use dedicated secret management:
-
-- HashiCorp Vault
-- AWS Secrets Manager
-- Azure Key Vault
-- Kubernetes Secrets
 
 ## Password Authentication
 
@@ -469,79 +460,8 @@ public boolean testToken(Proxmox proxmox) {
 }
 ```
 
-## Best Practices
-
-### 1. Use Dedicated Service Accounts
-
-```bash
-# Create dedicated user for automation
-pveum user add automation@pve
-
-# Create token for service account
-pveum user token add automation@pve app --privsep 1
-
-# Grant specific permissions
-pveum acl modify /vms -user automation@pve -role PVEVMAdmin
-```
-
-### 2. Implement Token Validation
-
-```java
-public class TokenValidator {
-    public void validateToken(Proxmox proxmox) {
-        try {
-            proxmox.getVersion().execute();
-        } catch (ProxmoxAPIError e) {
-            if (e.getStatusCode() == 401) {
-                throw new IllegalStateException("Invalid Proxmox token", e);
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException("Interrupted", e);
-        }
-    }
-}
-```
-
-### 3. Document Token Permissions
-
-Maintain documentation of which tokens have which permissions:
-
-```
-Token: root@pam!automation
-Purpose: CI/CD pipeline VM management
-Permissions: PVEVMAdmin on /vms/
-Expiry: 2025-12-31
-Created: 2025-01-06
-Owner: DevOps Team
-```
-
-### 4. Regular Security Audits
-
-```bash
-# List all API tokens
-pveum user token list
-
-# Review token permissions
-pveum acl list
-```
-
-### 5. Handle Token Expiration
-
-```java
-public class TokenManager {
-    private static final long TOKEN_EXPIRY_WARNING_DAYS = 7;
-    
-    public void checkTokenExpiry() {
-        // Implement logic to check token expiration
-        // Send alerts when token is about to expire
-    }
-}
-```
-
 ## Next Steps
 
 - [Client Configuration](Client-Configuration) - Configure Proxmox client
-- [Security Configuration](Security-Configuration) - SSL/TLS settings
 - [Access Control](Access-Control) - User and permission management
 - [Getting Started](Getting-Started) - Start using PVE4J

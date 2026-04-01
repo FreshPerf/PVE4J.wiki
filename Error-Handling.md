@@ -1,6 +1,6 @@
 # Error Handling
 
-This guide covers error handling strategies and best practices in PVE4J.
+This guide covers error handling strategies in PVE4J.
 
 ## Table of Contents
 
@@ -9,7 +9,6 @@ This guide covers error handling strategies and best practices in PVE4J.
 - [Advanced Error Handling](#advanced-error-handling)
 - [Common Errors](#common-errors)
 - [Retry Strategies](#retry-strategies)
-- [Best Practices](#best-practices)
 
 ## Exception Types
 
@@ -33,10 +32,10 @@ try {
 ```
 
 **ProxmoxAPIError provides:**
-- `getMessage()` - Human-readable error message
-- `getStatusCode()` - HTTP status code (400, 401, 404, 500, etc.)
-- `getResponseBody()` - Full response body from Proxmox API
-- `getUrl()` - The URL that was requested
+- `getMessage()` - Human-readable error message (formatted with status, URL, response)
+- `getStatusCode()` - HTTP status code (400, 401, 404, 500, etc.) or `-1` if not available
+- `getResponseBody()` - Full response body from Proxmox API, or `null`
+- `getUrl()` - The URL that was requested, or `null`
 
 ### InterruptedException
 
@@ -211,7 +210,6 @@ public class VMOperations {
 ### Authentication Errors (401)
 
 ```java
-// Problem: Invalid API token
 try {
     proxmox.getVersion().execute();
 } catch (ProxmoxAPIError e) {
@@ -306,7 +304,18 @@ try {
 
 ## Retry Strategies
 
-### Simple Retry
+### Built-in Retry
+
+PVE4J has built-in retry support on `ProxmoxRequest`:
+
+```java
+PveVersion version = proxmox.getVersion()
+        .retry(3)
+        .retryDelay(Duration.ofSeconds(2))
+        .execute();
+```
+
+### Simple Manual Retry
 
 ```java
 public <T> T executeWithRetry(Callable<T> operation, int maxAttempts) {
@@ -323,7 +332,7 @@ public <T> T executeWithRetry(Callable<T> operation, int maxAttempts) {
             if (attempt < maxAttempts) {
                 System.err.println("Attempt " + attempt + " failed, retrying...");
                 try {
-                    Thread.sleep(2000); // Wait 2 seconds before retry
+                    Thread.sleep(2000);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     throw new RuntimeException("Interrupted during retry", ie);
@@ -393,7 +402,6 @@ public class RetryHandler {
     
     private boolean isRetryable(ProxmoxAPIError e) {
         int status = e.getStatusCode();
-        // Retry on server errors and some client errors
         return status >= 500 || status == 408 || status == 429;
     }
 }
@@ -418,14 +426,9 @@ public class SmartRetry {
                     throw new RuntimeException("Authentication/Permission error", e);
                 }
                 
-                // Don't retry on not found
-                if (e.getStatusCode() == 404) {
-                    throw new RuntimeException("Resource not found", e);
-                }
-                
-                // Don't retry on bad request
-                if (e.getStatusCode() == 400) {
-                    throw new RuntimeException("Bad request", e);
+                // Don't retry on not found or bad request
+                if (e.getStatusCode() == 404 || e.getStatusCode() == 400) {
+                    throw new RuntimeException("Client error", e);
                 }
                 
                 // Retry on server errors
@@ -452,71 +455,7 @@ public class SmartRetry {
 }
 ```
 
-## Best Practices
-
-### 1. Always Handle Both Exception Types
-
-```java
-// Good
-try {
-    operation.execute();
-} catch (ProxmoxAPIError e) {
-    // Handle API errors
-} catch (InterruptedException e) {
-    Thread.currentThread().interrupt();
-    // Handle interruption
-}
-
-// Bad - missing InterruptedException
-try {
-    operation.execute();
-} catch (ProxmoxAPIError e) {
-    // Only handles API errors
-}
-```
-
-### 2. Restore Interrupt Status
-
-```java
-try {
-    operation.execute();
-} catch (InterruptedException e) {
-    System.err.println("Operation interrupted");
-    Thread.currentThread().interrupt(); // Important!
-}
-```
-
-### 3. Log Sufficient Context
-
-```java
-try {
-    vm.start().execute();
-} catch (ProxmoxAPIError e) {
-    // Good - includes context
-    System.err.println("Failed to start VM " + vmid + " on node " + node);
-    System.err.println("Error: " + e.getMessage());
-    System.err.println("Status: " + e.getStatusCode());
-    
-    // Bad - no context
-    // System.err.println(e.getMessage());
-}
-```
-
-### 4. Fail Fast for Unrecoverable Errors
-
-```java
-try {
-    operation.execute();
-} catch (ProxmoxAPIError e) {
-    if (e.getStatusCode() == 401) {
-        // Authentication error - don't retry
-        throw new RuntimeException("Invalid credentials", e);
-    }
-    // Handle other errors...
-}
-```
-
-### 5. Use Custom Exceptions for Business Logic
+### Custom Exception for Business Logic
 
 ```java
 public class VMNotFoundException extends RuntimeException {

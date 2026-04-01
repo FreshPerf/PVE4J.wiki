@@ -10,7 +10,7 @@ This guide covers resource pool management using PVE4J. Resource pools in Proxmo
 - [Managing Pool Members](#managing-pool-members)
 - [Updating Pools](#updating-pools)
 - [Deleting Pools](#deleting-pools)
-- [Best Practices](#best-practices)
+- [Pool Resource Usage](#pool-resource-usage)
 
 ## Listing Pools
 
@@ -131,43 +131,6 @@ try {
             .get("production")
             .getDetails("storage")
             .execute();
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Display Pool Resource Usage
-
-```java
-try {
-    PvePoolDetails details = proxmox.getPools()
-            .get("production")
-            .getDetails()
-            .execute();
-    
-    long totalMemory = 0;
-    long usedMemory = 0;
-    int totalCores = 0;
-    
-    for (PvePoolMember member : details.getMembers()) {
-        if ("qemu".equals(member.getType()) || "lxc".equals(member.getType())) {
-            if (member.getMaxmem() != null) {
-                totalMemory += member.getMaxmem();
-            }
-            if (member.getMem() != null) {
-                usedMemory += member.getMem();
-            }
-            if (member.getMaxcpu() != null) {
-                totalCores += member.getMaxcpu();
-            }
-        }
-    }
-    
-    System.out.printf("Pool 'production' resources:%n");
-    System.out.printf("  Total Memory: %.2f GB%n", totalMemory / (1024.0 * 1024 * 1024));
-    System.out.printf("  Used Memory: %.2f GB%n", usedMemory / (1024.0 * 1024 * 1024));
-    System.out.printf("  Total CPU Cores: %d%n", totalCores);
     
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
@@ -322,32 +285,9 @@ try {
 
 **Note:** Deleting a pool does not delete the VMs, containers, or storage in it. They simply become unassigned.
 
-## Best Practices
+## Pool Resource Usage
 
-### 1. Use Meaningful Pool Names
-
-```java
-// Good - clear and descriptive
-proxmox.getPools().create("web-servers-prod").execute();
-proxmox.getPools().create("databases-staging").execute();
-proxmox.getPools().create("dev-team-alpha").execute();
-
-// Avoid - unclear names
-proxmox.getPools().create("pool1").execute();
-proxmox.getPools().create("test").execute();
-```
-
-### 2. Add Descriptions
-
-```java
-PvePoolCreateOptions options = PvePoolCreateOptions.builder()
-        .comment("Web application servers for production environment. Contact: ops@example.com")
-        .build();
-
-proxmox.getPools().create("web-prod", options).execute();
-```
-
-### 3. Check Pool Existence Before Operations
+### Display Pool Resource Usage
 
 ```java
 try {
@@ -356,44 +296,35 @@ try {
             .getDetails()
             .execute();
     
-    // Pool exists, proceed with operations
-    proxmox.getPools()
-            .get("production")
-            .addVms(List.of(100))
-            .execute();
+    long totalMemory = 0;
+    long usedMemory = 0;
+    int totalCores = 0;
     
-} catch (ProxmoxAPIError e) {
-    if (e.getStatusCode() == 404) {
-        System.out.println("Pool does not exist, creating it...");
-        proxmox.getPools().create("production").execute();
-    } else {
-        throw e;
+    for (PvePoolMember member : details.getMembers()) {
+        if ("qemu".equals(member.getType()) || "lxc".equals(member.getType())) {
+            if (member.getMaxmem() != null) {
+                totalMemory += member.getMaxmem();
+            }
+            if (member.getMem() != null) {
+                usedMemory += member.getMem();
+            }
+            if (member.getMaxcpu() != null) {
+                totalCores += member.getMaxcpu();
+            }
+        }
     }
+    
+    System.out.printf("Pool 'production' resources:%n");
+    System.out.printf("  Total Memory: %.2f GB%n", totalMemory / (1024.0 * 1024 * 1024));
+    System.out.printf("  Used Memory: %.2f GB%n", usedMemory / (1024.0 * 1024 * 1024));
+    System.out.printf("  Total CPU Cores: %d%n", totalCores);
+    
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
 }
 ```
 
-### 4. Use Pools for Permission Management
-
-Pools are great for delegating permissions:
-
-```java
-// Create a pool for a development team
-PvePoolCreateOptions options = PvePoolCreateOptions.builder()
-        .comment("Development team resources - Full access for dev group")
-        .build();
-
-proxmox.getPools().create("dev-team", options).execute();
-
-// Add resources to the pool
-proxmox.getPools()
-        .get("dev-team")
-        .addVms(List.of(200, 201, 202))
-        .execute();
-
-// Now you can grant the dev group permissions on this pool via ACLs
-```
-
-### 5. Monitor Pool Resource Usage
+### Pool Summary
 
 ```java
 public void printPoolSummary(Proxmox proxmox, String poolId) 
@@ -438,4 +369,3 @@ public void printPoolSummary(Proxmox proxmox, String poolId)
 - [VM Management](VM-Management) - Complete VM operations guide
 - [Container Management](Container-Management) - LXC container operations
 - [Storage Management](Storage-Management) - Storage operations
-

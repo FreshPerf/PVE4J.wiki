@@ -6,9 +6,17 @@ This guide covers LXC container management using PVE4J.
 
 - [Listing Containers](#listing-containers)
 - [Container Information](#container-information)
+- [Creating Containers](#creating-containers)
 - [Lifecycle Operations](#lifecycle-operations)
 - [Container Configuration](#container-configuration)
-- [Best Practices](#best-practices)
+- [Cloning Containers](#cloning-containers)
+- [Migration](#migration)
+- [Templates](#templates)
+- [Snapshots](#snapshots)
+- [Network Interfaces](#network-interfaces)
+- [Feature Availability](#feature-availability)
+- [Working with Multiple Containers](#working-with-multiple-containers)
+- [Common Use Cases](#common-use-cases)
 
 ## Listing Containers
 
@@ -41,7 +49,6 @@ import fr.freshperf.pve4j.entities.cluster.resources.PveClusterResources;
 import java.util.List;
 
 try {
-    // Filter for LXC containers (type "lxc")
     List<PveClusterResources> resources = proxmox.getCluster()
             .getResources()
             .execute();
@@ -108,40 +115,119 @@ try {
 }
 ```
 
-## Lifecycle Operations
-
-### Start a Container
+### Get Pending Configuration Changes
 
 ```java
-import com.google.gson.JsonObject;
-
 try {
-    JsonObject result = proxmox.getNodes()
+    List<PveLxcPendingChange> pending = proxmox.getNodes()
             .get("pve-node-01")
             .getLxc()
             .get(200)
-            .start()
+            .getPending()
             .execute();
     
-    System.out.println("Container start initiated");
-    System.out.println("Response: " + result);
+    for (PveLxcPendingChange change : pending) {
+        System.out.println("Pending: " + change);
+    }
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
 
-### Stop a Container
+## Creating Containers
+
+### Create a Container
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcCreateOptions;
+
+try {
+    PveLxcCreateOptions options = PveLxcCreateOptions.builder()
+            .ostemplate("local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst")
+            .hostname("my-container")
+            .memory(1024)
+            .swap(512)
+            .cores(2)
+            .rootfs("local-lvm:8")
+            .password("secure-password")
+            .unprivileged(true)
+            .onboot(true)
+            .start(true)
+            .build();
+    
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .create(200, options)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Container created!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Create with SSH Keys and Networking
 
 ```java
 try {
-    JsonObject result = proxmox.getNodes()
+    PveLxcCreateOptions options = PveLxcCreateOptions.builder()
+            .ostemplate("local:vztmpl/debian-12-standard_12.2-1_amd64.tar.zst")
+            .hostname("ssh-container")
+            .memory(512)
+            .cores(1)
+            .rootfs("local-lvm:4")
+            .sshPublicKeys("ssh-rsa AAAA... user@host")
+            .nameserver("8.8.8.8")
+            .searchdomain("example.com")
+            .unprivileged(true)
+            .build();
+    
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .create(201, options)
+            .waitForCompletion(proxmox)
+            .execute();
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Lifecycle Operations
+
+### Start a Container
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .start()
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Container started!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Stop a Container (Hard)
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
             .get("pve-node-01")
             .getLxc()
             .get(200)
             .stop()
+            .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("Container stopped");
+    System.out.println("Container stopped!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -151,82 +237,46 @@ try {
 
 ```java
 try {
-    JsonObject result = proxmox.getNodes()
+    PveTask task = proxmox.getNodes()
             .get("pve-node-01")
             .getLxc()
             .get(200)
             .shutdown()
+            .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("Container shutdown initiated");
+    System.out.println("Container shutdown!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
 ```
 
-### Reboot a Container
+### Reboot / Suspend / Resume
 
 ```java
-try {
-    JsonObject result = proxmox.getNodes()
-            .get("pve-node-01")
-            .getLxc()
-            .get(200)
-            .reboot()
-            .execute();
-    
-    System.out.println("Container rebooting");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
+// Reboot
+container.reboot().waitForCompletion(proxmox).execute();
 
-### Suspend a Container
+// Suspend
+container.suspend().waitForCompletion(proxmox).execute();
 
-```java
-try {
-    JsonObject result = proxmox.getNodes()
-            .get("pve-node-01")
-            .getLxc()
-            .get(200)
-            .suspend()
-            .execute();
-    
-    System.out.println("Container suspended");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-### Resume a Container
-
-```java
-try {
-    JsonObject result = proxmox.getNodes()
-            .get("pve-node-01")
-            .getLxc()
-            .get(200)
-            .resume()
-            .execute();
-    
-    System.out.println("Container resumed");
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
+// Resume
+container.resume().waitForCompletion(proxmox).execute();
 ```
 
 ### Delete a Container
 
 ```java
 try {
-    JsonObject result = proxmox.getNodes()
+    PveTask task = proxmox.getNodes()
             .get("pve-node-01")
             .getLxc()
             .get(200)
             .delete()
+            .waitForCompletion(proxmox)
             .execute();
     
-    System.out.println("Container deleted");
+    System.out.println("Container deleted!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -234,30 +284,258 @@ try {
 
 ## Container Configuration
 
-### Check Status Before Operations
+### Update Configuration
 
 ```java
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcConfigUpdateOptions;
+
 try {
-    PveLxcStatus status = proxmox.getNodes()
+    PveLxcConfigUpdateOptions options = PveLxcConfigUpdateOptions.builder()
+            .memory(2048)
+            .swap(1024)
+            .cores(4)
+            .build();
+    
+    proxmox.getNodes()
             .get("pve-node-01")
             .getLxc()
             .get(200)
-            .getStatus()
+            .updateConfig(options)
             .execute();
     
-    if ("stopped".equals(status.getStatus())) {
-        // Start the container
-        proxmox.getNodes()
-                .get("pve-node-01")
-                .getLxc()
-                .get(200)
-                .start()
-                .execute();
-        
-        System.out.println("Container started");
-    } else {
-        System.out.println("Container is already running");
+    System.out.println("Container configuration updated!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Cloning Containers
+
+### Simple Clone
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .cloneContainer(201)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Container cloned!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Clone with Options
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcCloneOptions;
+
+try {
+    PveLxcCloneOptions options = PveLxcCloneOptions.builder()
+            .hostname("cloned-container")
+            .storage("local-lvm")
+            .full(true)
+            .build();
+    
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .cloneContainer(201, options)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Container cloned with options!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Migration
+
+### Migrate a Container
+
+```java
+try {
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .migrate("pve-node-02")
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Container migrated!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Migrate with Options
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcMigrateOptions;
+
+try {
+    PveLxcMigrateOptions options = PveLxcMigrateOptions.builder()
+            .online(true)
+            .targetStorage("local-lvm")
+            .restart(true)
+            .timeout(120)
+            .build();
+    
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .migrate("pve-node-02", options)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Container migrated with options!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Templates
+
+### Convert a Container to Template
+
+```java
+try {
+    proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .template()
+            .execute();
+    
+    System.out.println("Container converted to template!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Snapshots
+
+### List Snapshots
+
+```java
+try {
+    List<PveLxcSnapshot> snapshots = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .getSnapshots()
+            .list()
+            .execute();
+    
+    for (PveLxcSnapshot snapshot : snapshots) {
+        System.out.println("Snapshot: " + snapshot.getName());
     }
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Create a Snapshot
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.lxc.snapshot.PveLxcSnapshotCreateOptions;
+
+try {
+    PveLxcSnapshotCreateOptions options = PveLxcSnapshotCreateOptions.builder()
+            .description("Before upgrade")
+            .build();
+    
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .getSnapshots()
+            .create("pre-upgrade", options)
+            .waitForCompletion(proxmox)
+            .execute();
+    
+    System.out.println("Snapshot created!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Rollback / Delete / Update a Snapshot
+
+```java
+var snapItem = proxmox.getNodes()
+        .get("pve-node-01")
+        .getLxc()
+        .get(200)
+        .getSnapshots()
+        .get("pre-upgrade");
+
+// Get snapshot configuration
+PveLxcSnapshotConfig config = snapItem.getConfig().execute();
+
+// Rollback
+snapItem.rollback().waitForCompletion(proxmox).execute();
+
+// Update description
+snapItem.update(PveLxcSnapshotUpdateOptions.builder()
+        .description("Updated description")
+        .build()).execute();
+
+// Delete
+snapItem.delete().waitForCompletion(proxmox).execute();
+```
+
+## Network Interfaces
+
+### Get Container Network Interfaces
+
+```java
+try {
+    List<PveLxcInterface> interfaces = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .getInterfaces()
+            .execute();
+    
+    for (PveLxcInterface iface : interfaces) {
+        System.out.println("Interface: " + iface);
+    }
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Feature Availability
+
+### Check if a Feature is Available
+
+```java
+try {
+    PveLxcFeatureAvailability feature = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .getFeature("snapshot")  // "snapshot", "clone", or "copy"
+            .execute();
+    
+    System.out.println("Feature available: " + feature);
+    
+    // Check with a specific snapshot
+    PveLxcFeatureAvailability cloneFeature = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .get(200)
+            .getFeature("clone", "my-snapshot")
+            .execute();
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -280,167 +558,14 @@ for (int ctid : containerIds) {
                 .getLxc()
                 .get(ctid)
                 .start()
+                .waitForCompletion(proxmox)
                 .execute();
         
         System.out.println("Container " + ctid + " started");
         
-        // Wait a bit between starts to avoid overloading
-        Thread.sleep(2000);
-        
     } catch (ProxmoxAPIError | InterruptedException e) {
         System.err.println("Failed to start container " + ctid + ": " + e.getMessage());
     }
-}
-```
-
-### Monitor Container Status
-
-```java
-try {
-    int ctid = 200;
-    boolean running = false;
-    int maxAttempts = 30;
-    int attempt = 0;
-    
-    // Start the container
-    proxmox.getNodes()
-            .get("pve-node-01")
-            .getLxc()
-            .get(ctid)
-            .start()
-            .execute();
-    
-    System.out.println("Waiting for container to start...");
-    
-    while (!running && attempt < maxAttempts) {
-        Thread.sleep(2000);
-        
-        PveLxcStatus status = proxmox.getNodes()
-                .get("pve-node-01")
-                .getLxc()
-                .get(ctid)
-                .getStatus()
-                .execute();
-        
-        if ("running".equals(status.getStatus())) {
-            running = true;
-            System.out.println("Container is now running!");
-        } else {
-            System.out.println("Status: " + status.getStatus());
-        }
-        
-        attempt++;
-    }
-    
-    if (!running) {
-        System.err.println("Container did not start within expected time");
-    }
-    
-} catch (ProxmoxAPIError | InterruptedException e) {
-    e.printStackTrace();
-}
-```
-
-## Container vs VM Operations
-
-### Key Differences
-
-LXC containers in PVE4J currently return `JsonObject` for lifecycle operations instead of `PveTask` objects. This is because container operations typically complete quickly and don't require task monitoring.
-
-**VM Operations** (with tasks):
-```java
-PveTask task = vm.start()
-        .waitForCompletion(proxmox)
-        .execute();
-```
-
-**Container Operations** (direct):
-```java
-JsonObject result = container.start().execute();
-```
-
-### When to Use Containers vs VMs
-
-**Use LXC Containers when:**
-- You need lightweight virtualization
-- Running Linux-based workloads
-- Resource efficiency is important
-- Fast startup times are required
-
-**Use QEMU VMs when:**
-- You need full virtualization
-- Running Windows or non-Linux OS
-- Hardware emulation is required
-- Complete isolation is necessary
-
-## Best Practices
-
-### 1. Graceful Shutdown
-
-Always prefer `shutdown()` over `stop()`:
-
-```java
-// Good - graceful shutdown
-container.shutdown().execute();
-
-// Less ideal - forced stop
-container.stop().execute();
-```
-
-### 2. Validate Container ID
-
-```java
-int ctid = 200;
-if (ctid < 100) {
-    throw new IllegalArgumentException("Container ID must be >= 100");
-}
-```
-
-### 3. Check Status Before Operations
-
-```java
-PveLxcStatus status = container.getStatus().execute();
-
-if ("running".equals(status.getStatus())) {
-    System.out.println("Container is running");
-    // Proceed with operations that require running state
-} else {
-    System.out.println("Container is not running, starting...");
-    container.start().execute();
-}
-```
-
-### 4. Handle Errors Appropriately
-
-```java
-try {
-    container.start().execute();
-} catch (ProxmoxAPIError e) {
-    if (e.getStatusCode() == 500 && e.getResponseBody().contains("already running")) {
-        System.out.println("Container is already running");
-    } else {
-        System.err.println("Failed to start container: " + e.getMessage());
-        throw e;
-    }
-} catch (InterruptedException e) {
-    System.err.println("Operation interrupted");
-    Thread.currentThread().interrupt();
-}
-```
-
-### 5. Resource Monitoring
-
-```java
-PveLxcStatus status = container.getStatus().execute();
-
-double cpuUsage = status.getCpu() * 100;
-double memoryUsage = (double) status.getMem() / status.getMaxmem() * 100;
-
-System.out.printf("CPU: %.2f%%%n", cpuUsage);
-System.out.printf("Memory: %.2f%%%n", memoryUsage);
-
-if (memoryUsage > 90) {
-    System.err.println("WARNING: Container memory usage is high!");
 }
 ```
 
@@ -472,6 +597,7 @@ public class ContainerManager {
                     .getLxc()
                     .get(ctid)
                     .start()
+                    .waitForCompletion(proxmox)
                     .execute();
             
             System.out.println("Container " + ctid + " started");
@@ -492,6 +618,7 @@ public class ContainerManager {
                     .getLxc()
                     .get(ctid)
                     .shutdown()
+                    .waitForCompletion(proxmox)
                     .execute();
             
             System.out.println("Container " + ctid + " shutdown initiated");
@@ -523,21 +650,9 @@ public boolean isContainerHealthy(int ctid) {
 }
 ```
 
-## Limitations
-
-Current limitations in the LXC implementation:
-
-1. Container creation is not yet implemented
-2. Configuration updates are not yet available
-3. Snapshot operations are not yet supported
-4. Backup/restore operations are planned
-
-These features are planned for future releases. Check the [GitHub repository](https://github.com/FreshPerf/PVE4J) for updates.
-
 ## Next Steps
 
 - [VM Management](VM-Management) - QEMU VM operations
+- [Snapshot Management](Snapshot-Management) - Detailed snapshot guide
 - [Cluster Operations](Cluster-Operations) - Cluster-wide management
 - [Storage Management](Storage-Management) - Storage operations
-- [Node Management](Node-Management) - Node-specific operations
-

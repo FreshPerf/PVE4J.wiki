@@ -5,29 +5,32 @@ This guide will help you get up and running with PVE4J quickly.
 ## Prerequisites
 
 - Java 21 or higher
-- A Proxmox VE server (version 9.x recommended)
-- API token for authentication
+- A Proxmox VE server (version 8.x or 9.x recommended)
+- An API token or username/password for authentication
 
 ## Installation
 
-Please refer to the [latest release](https://github.com/FreshPerf/PVE4J/releases) to use the dependency using Maven or Gradle.
+### Gradle
+
+```groovy
+implementation 'fr.freshperf:pve4j:0.2.0'
+```
+
+### Maven
+
+```xml
+<dependency>
+    <groupId>fr.freshperf</groupId>
+    <artifactId>pve4j</artifactId>
+    <version>0.2.0</version>
+</dependency>
+```
 
 ## Creating Your First Client
 
-### Step 1: Generate an API Token
+PVE4J supports two authentication methods: API tokens and username/password.
 
-Before using PVE4J, you need to create an API token in Proxmox:
-
-1. Log in to your Proxmox web interface
-2. Navigate to **Datacenter** → **Permissions** → **API Tokens**
-3. Click **Add** to create a new token
-4. Note down the token ID and secret (format: `USER@REALM!TOKENID=SECRET`)
-
-### Step 2: Initialize the Client
-
-PVE4J supports two authentication methods: API tokens (recommended) and username/password.
-
-#### Using API Token (Recommended)
+### Using API Token
 
 ```java
 import fr.freshperf.pve4j.Proxmox;
@@ -53,7 +56,7 @@ public class ProxmoxExample {
 }
 ```
 
-#### Using Username/Password
+### Using Username/Password
 
 ```java
 import fr.freshperf.pve4j.Proxmox;
@@ -186,8 +189,6 @@ All API calls can throw two types of exceptions:
 1. **`ProxmoxAPIError`** - For API-related errors (HTTP errors, parsing failures, etc.)
 2. **`InterruptedException`** - For thread interruption during requests
 
-Always wrap your API calls in try-catch blocks:
-
 ```java
 try {
     // Your API calls here
@@ -203,12 +204,10 @@ try {
 
 ## Next Steps
 
-Now that you have the basics working, explore more advanced topics:
-
+- [Authentication](Authentication) - Detailed authentication guide
 - [Client Configuration](Client-Configuration) - Fine-tune security settings
 - [VM Management](VM-Management) - Complete VM lifecycle management
 - [Task Handling](Task-Handling) - Working with asynchronous operations
-- [Error Handling](Error-Handling) - Robust error handling strategies
 
 ## Troubleshooting
 
@@ -242,6 +241,7 @@ If you get 401 Unauthorized errors:
 1. Verify your API token is correct and not expired
 2. Check that the token has appropriate permissions
 3. Ensure the token format is correct: `USER@REALM!TOKENID=SECRET`
+4. If using password auth, verify your username, password and realm
 
 ## Support
 
