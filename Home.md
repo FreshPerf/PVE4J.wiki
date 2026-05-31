@@ -18,6 +18,7 @@ Welcome to the PVE4J documentation. This wiki provides comprehensive guides and 
 - [VM Management](VM-Management) - Complete guide to QEMU VM operations
 - [Container Management](Container-Management) - LXC container operations
 - [Snapshot Management](Snapshot-Management) - VM and container snapshot operations
+- [Backup Management](Backup-Management) - Backup lifecycle: create, restore, prune, scheduled jobs
 
 ### Infrastructure
 - [Node Management](Node-Management) - Working with individual nodes

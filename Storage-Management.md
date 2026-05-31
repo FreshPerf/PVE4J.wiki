@@ -138,6 +138,14 @@ try {
 }
 ```
 
+### Backup Files
+
+The storage facade also manages backup volumes: `getBackups(vmid)` /
+`getContent("backup", vmid)` to list them, `getVolume(volid)` to inspect one,
+`updateVolumeAttributes(volid, notes, protected)` to edit notes/protection,
+`deleteVolume(volid)` to remove one, and `getPruneBackups(...)` / `pruneBackups(...)` for
+retention. See [Backup Management](Backup-Management) for full examples.
+
 ## Storage Statistics
 
 ### Get RRD Statistics
@@ -378,6 +386,7 @@ public class StorageReporter {
 
 ## Next Steps
 
+- [Backup Management](Backup-Management) - Manage backup files, retention, and restores
 - [Cluster Operations](Cluster-Operations) - Cluster-wide storage view
 - [VM Management](VM-Management) - VM disk operations
 - [Node Management](Node-Management) - Node storage operations

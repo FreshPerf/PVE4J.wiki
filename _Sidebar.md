@@ -14,6 +14,7 @@
 - [VM Management](VM-Management)
 - [Container Management](Container-Management)
 - [Snapshot Management](Snapshot-Management)
+- [Backup Management](Backup-Management)
 
 **Infrastructure**
 - [Node Management](Node-Management)

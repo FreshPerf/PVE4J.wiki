@@ -9,6 +9,7 @@ This guide covers cluster-wide operations in PVE4J.
 - [Resource Filtering](#resource-filtering)
 - [VMID Management](#vmid-management)
 - [High Availability](#high-availability)
+- [Backup Jobs](#backup-jobs)
 - [Resource Monitoring](#resource-monitoring)
 - [Load Balancing](#load-balancing)
 
@@ -304,6 +305,42 @@ try {
 }
 ```
 
+## Backup Jobs
+
+PVE4J manages cluster-wide scheduled backup jobs via `proxmox.getCluster().getBackup()`.
+
+```java
+import fr.freshperf.pve4j.entities.cluster.backup.PveBackupJob;
+import fr.freshperf.pve4j.entities.cluster.backup.PveBackupJobCreateOptions;
+import java.util.List;
+
+try {
+    // List existing jobs
+    List<PveBackupJob> jobs = proxmox.getCluster().getBackup().getJobs().execute();
+    for (PveBackupJob job : jobs) {
+        System.out.printf("%s | enabled=%s | schedule=%s%n",
+                job.getId(), job.isEnabled(), job.getSchedule());
+    }
+
+    // Create a nightly job for two VMs
+    proxmox.getCluster().getBackup().createJob(PveBackupJobCreateOptions.builder()
+            .schedule("mon..fri 02:00")
+            .storage("DATA")
+            .vmid("100,101")
+            .mode("snapshot")
+            .compress("zstd")
+            .build())
+        .execute();
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+The facade also exposes `getJob(id)`, `updateJob(id, options)`, `deleteJob(id)`,
+`getIncludedVolumes(id)` (which guests/volumes a job covers), and `getGuestsNotBackedUp()`
+(guests not covered by any job). See [Backup Management](Backup-Management) for the full
+backup lifecycle.
+
 ## Resource Monitoring
 
 ### Cluster-Wide Resource Overview
@@ -474,5 +511,6 @@ public Map<String, Integer> getVMDistribution(Proxmox proxmox)
 
 - [Node Management](Node-Management) - Node-specific operations
 - [VM Management](VM-Management) - Virtual machine management
+- [Backup Management](Backup-Management) - Backup lifecycle and scheduled jobs
 - [Container Management](Container-Management) - LXC containers
 - [Storage Management](Storage-Management) - Storage operations

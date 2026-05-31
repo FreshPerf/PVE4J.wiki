@@ -12,6 +12,7 @@ This guide covers comprehensive QEMU virtual machine management using PVE4J.
 - [Cloning VMs](#cloning-vms)
 - [Disk Management](#disk-management)
 - [Backup](#backup)
+- [Restore from a Backup](#restore-from-a-backup)
 - [Migration](#migration)
 - [Templates](#templates)
 - [Guest Agent](#guest-agent)
@@ -462,6 +463,37 @@ try {
             .execute();
     
     System.out.println("Backup completed with options!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+> For the full backup lifecycle — node-level `vzdump`, listing/inspecting/deleting backup
+> files, retention/pruning, and scheduled cluster jobs — see [Backup Management](Backup-Management).
+
+## Restore from a Backup
+
+Restore a VM from a backup archive. The `archive` must be a Proxmox **volume identifier**
+(`<storage>:backup/<filename>`), not a bare filename — the helper below builds it for you.
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuRestoreOptions;
+
+try {
+    PveQemuRestoreOptions options = PveQemuRestoreOptions.builder()
+            .archive("DATA", "vzdump-qemu-100-2026_05_31-18_21_01.vma.zst")
+            .force(true)            // overwrite an existing VM with the same VMID
+            .storage("local-lvm")   // target storage for restored disks (optional)
+            .build();
+
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .restore(100, options)
+            .waitForCompletion(proxmox)
+            .execute();
+
+    System.out.println("VM restored!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
