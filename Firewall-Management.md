@@ -6,8 +6,11 @@ This guide covers VM firewall configuration, rules, and IP set management in PVE
 
 - [Firewall Options](#firewall-options)
 - [Firewall Rules](#firewall-rules)
+- [Firewall Aliases](#firewall-aliases)
 - [IP Set Management](#ip-set-management)
 - [IP Set Members](#ip-set-members)
+- [Firewall Log](#firewall-log)
+- [References](#references)
 - [Common Firewall Configurations](#common-firewall-configurations)
 - [Firewall Management Helper](#firewall-management-helper)
 
@@ -29,7 +32,7 @@ try {
     
     System.out.println("DHCP: " + options.getDhcp());
     System.out.println("Enabled: " + options.getEnable());
-    System.out.println("IPv6: " + options.getIpv6());
+    System.out.println("IP Filter: " + options.getIpfilter());
     System.out.println("Log Level In: " + options.getLogLevelIn());
     System.out.println("Log Level Out: " + options.getLogLevelOut());
     System.out.println("MAC Filter: " + options.getMacfilter());
@@ -53,7 +56,7 @@ try {
     PveQemuFirewallOptionsUpdate options = PveQemuFirewallOptionsUpdate.builder()
             .enable(true)
             .dhcp(true)
-            .ipv6(true)
+            .ipfilter(true)
             .logLevelIn("info")
             .logLevelOut("info")
             .policyIn("DROP")
@@ -191,10 +194,16 @@ try {
 
 ### Update a Rule
 
+Rule updates use `PveFirewallRuleUpdateOptions`, which also exposes the update-only
+parameters `moveto` (relocate the rule), `delete` (clear settings) and `digest`.
+
 ```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.rules.PveFirewallRuleUpdateOptions;
+
 try {
-    PveFirewallRuleCreateOptions options = PveFirewallRuleCreateOptions.builder()
-            // Updated rule options
+    PveFirewallRuleUpdateOptions options = PveFirewallRuleUpdateOptions.builder()
+            .action("REJECT")
+            .moveto(2)   // optional: move the rule to position 2
             .build();
     
     proxmox.getNodes()
@@ -222,10 +231,74 @@ try {
             .get(100)
             .getFirewall()
             .getRules()
-            .delete(0)  // delete rule at position 0
+            .delete(0)  // delete rule at position 0 (or .delete(0, digest))
             .execute();
     
     System.out.println("Firewall rule deleted!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Firewall Aliases
+
+Aliases give a name to an IP address or network so it can be reused in rule
+`source`/`dest` fields. Access them through `getFirewall().getAliases()`.
+
+### List / Read Aliases
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.aliases.PveQemuFirewallAlias;
+
+try {
+    List<PveQemuFirewallAlias> aliases = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .getFirewall()
+            .getAliases()
+            .list()
+            .execute();
+
+    for (PveQemuFirewallAlias alias : aliases) {
+        System.out.println(alias.getName() + " -> " + alias.getCidr());
+    }
+
+    // Read a single alias
+    PveQemuFirewallAlias one = proxmox.getNodes()
+            .get("pve-node-01").getQemu().get(100)
+            .getFirewall().getAliases().get("management")
+            .execute();
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+### Create / Update / Delete an Alias
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.aliases.PveQemuFirewallAliasUpdateOptions;
+
+try {
+    var aliases = proxmox.getNodes()
+            .get("pve-node-01").getQemu().get(100)
+            .getFirewall().getAliases();
+
+    // Create (name + cidr required, comment optional)
+    aliases.create("management", "10.0.0.0/24", "Admin network").execute();
+
+    // Update the CIDR (required), optionally rename or set a comment
+    aliases.update("management", "10.0.1.0/24",
+            PveQemuFirewallAliasUpdateOptions.builder()
+                    .comment("New admin network")
+                    .rename("admin")
+                    .build())
+            .execute();
+
+    // Delete (optionally pass a digest as second argument)
+    aliases.delete("admin").execute();
+
+    System.out.println("Alias managed successfully!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -431,6 +504,58 @@ try {
             .execute();
     
     System.out.println("IP removed from IP Set!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Firewall Log
+
+Read the VM firewall log, optionally paginated or time-filtered.
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.PveQemuFirewallLogEntry;
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.PveQemuFirewallLogOptions;
+
+try {
+    // Whole log
+    List<PveQemuFirewallLogEntry> log = proxmox.getNodes()
+            .get("pve-node-01").getQemu().get(100)
+            .getFirewall().getLog()
+            .execute();
+
+    // Or filtered (start offset / max lines / since / until UNIX epoch)
+    List<PveQemuFirewallLogEntry> page = proxmox.getNodes()
+            .get("pve-node-01").getQemu().get(100)
+            .getFirewall().getLog(
+                    PveQemuFirewallLogOptions.builder().start(0).limit(100).build())
+            .execute();
+
+    for (PveQemuFirewallLogEntry line : log) {
+        System.out.println(line.getLineNumber() + ": " + line.getText());
+    }
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## References
+
+List the IPSet/alias references that can be used in rule `source`/`dest` fields,
+optionally filtered by type (`"alias"` or `"ipset"`).
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.firewall.PveQemuFirewallRef;
+
+try {
+    List<PveQemuFirewallRef> refs = proxmox.getNodes()
+            .get("pve-node-01").getQemu().get(100)
+            .getFirewall().getRefs()          // or .getRefs("ipset")
+            .execute();
+
+    for (PveQemuFirewallRef ref : refs) {
+        System.out.println(ref.getType() + " " + ref.getRef());
+    }
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
