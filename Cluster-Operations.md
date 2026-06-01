@@ -337,9 +337,9 @@ try {
 ```
 
 The facade also exposes `getJob(id)`, `updateJob(id, options)`, `deleteJob(id)`,
-`getIncludedVolumes(id)` (which guests/volumes a job covers), and `getGuestsNotBackedUp()`
-(guests not covered by any job). See [Backup Management](Backup-Management) for the full
-backup lifecycle.
+`getIncludedVolumes(id)` (which guests/volumes a job covers), `getGuestsNotBackedUp()`
+(guests not covered by any job), and `getBackupInfo()` (the `backup-info` directory index).
+See [Backup Management](Backup-Management) for the full backup lifecycle.
 
 ## Resource Monitoring
 

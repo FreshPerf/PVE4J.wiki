@@ -1,8 +1,8 @@
 # Backup Management
 
-This guide covers the full backup lifecycle for QEMU VMs in PVE4J — from creating
-backups, inspecting and managing the resulting files, applying retention, restoring a VM,
-to driving cluster-wide scheduled backup jobs.
+This guide covers the full backup lifecycle for QEMU VMs and LXC containers in PVE4J — from
+creating backups, inspecting and managing the resulting files, applying retention, restoring a
+guest, to driving cluster-wide scheduled backup jobs.
 
 All backup operations follow the Proxmox VE API exactly. Long-running operations return a
 `PveTask` and support `.waitForCompletion(proxmox)` / `.onCompletion(...)`.
@@ -19,6 +19,7 @@ All backup operations follow the Proxmox VE API exactly. Long-running operations
 - [Deleting a Backup](#deleting-a-backup)
 - [Retention / Pruning](#retention--pruning)
 - [Restoring a VM](#restoring-a-vm)
+- [Restoring a Container (LXC)](#restoring-a-container-lxc)
 - [Scheduled Backup Jobs](#scheduled-backup-jobs)
 
 ## Creating a Backup (single VM)
@@ -327,6 +328,44 @@ proxmox.getNodes().get("pve-node-01").getQemu()
 > Other restore options: `unique(true)` (random MAC addresses), `liveRestore(true)`,
 > `bwlimit(int)`, `pool(String)`, `name(String)`, `description(String)`.
 
+## Restoring a Container (LXC)
+
+Restoring an LXC container works just like a VM restore, but through the `getLxc()` facade and
+`PveLxcRestoreOptions`. The `archive` is the backup **volume identifier**
+(`<storage>:backup/<filename>`) of an LXC backup (`vzdump-lxc-...tar.zst`), exactly as returned
+by [Listing Backups](#listing-backups).
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcRestoreOptions;
+
+try {
+    PveLxcRestoreOptions options = PveLxcRestoreOptions.builder()
+            // Either build the volid from storage + file name...
+            .archive("DATA", "vzdump-lxc-200-2026_05_31-18_21_01.tar.zst")
+            // ...or pass the full volid directly:
+            // .archive("DATA:backup/vzdump-lxc-200-2026_05_31-18_21_01.tar.zst")
+            .force(true)            // overwrite an existing container with the same VMID
+            .storage("local-lvm")   // target storage for the restored rootfs (optional)
+            .unique(true)           // assign a random MAC address (optional)
+            .start(false)           // start after restore (optional)
+            .build();
+
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .restore(200, options)
+            .waitForCompletion(proxmox)
+            .execute();
+
+    System.out.println("Container restored!");
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+> Other restore options: `bwlimit(int)`, `pool(String)`, `hostname(String)`,
+> `password(String)`, `description(String)`.
+
 ## Scheduled Backup Jobs
 
 Backup jobs are cluster-wide schedules that periodically back up the selected guests. They are
@@ -434,6 +473,10 @@ try {
     e.printStackTrace();
 }
 ```
+
+> The `backup-info` directory index itself is available via
+> `proxmox.getCluster().getBackup().getBackupInfo()`, which returns the names of the available
+> sub-resources; the data is exposed by the methods above.
 
 ## Next Steps
 

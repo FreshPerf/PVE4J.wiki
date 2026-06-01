@@ -7,6 +7,7 @@ This guide covers LXC container management using PVE4J.
 - [Listing Containers](#listing-containers)
 - [Container Information](#container-information)
 - [Creating Containers](#creating-containers)
+- [Restoring a Container](#restoring-a-container)
 - [Lifecycle Operations](#lifecycle-operations)
 - [Container Configuration](#container-configuration)
 - [Cloning Containers](#cloning-containers)
@@ -190,6 +191,35 @@ try {
             .create(201, options)
             .waitForCompletion(proxmox)
             .execute();
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
+## Restoring a Container
+
+Restore a container from a backup archive (`vzdump-lxc-...tar.zst`). The `archive` is a Proxmox
+**volume identifier** in the form `<storage>:backup/<filename>` — **not** a bare filename or a
+path. See [Backup Management](Backup-Management#restoring-a-container-lxc) for the full guide.
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.lxc.PveLxcRestoreOptions;
+
+try {
+    PveLxcRestoreOptions options = PveLxcRestoreOptions.builder()
+            .archive("DATA", "vzdump-lxc-200-2026_05_31-18_21_01.tar.zst")
+            .force(true)            // overwrite an existing container with the same VMID
+            .storage("local-lvm")   // target storage for the restored rootfs (optional)
+            .build();
+
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getLxc()
+            .restore(200, options)
+            .waitForCompletion(proxmox)
+            .execute();
+
+    System.out.println("Container restored!");
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
