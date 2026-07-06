@@ -123,7 +123,7 @@ PveTask task = proxmox.getNodes()
 
 ### Task Timeout
 
-Set a maximum time to wait for task completion:
+Waiting is capped at **30 minutes** by default (`ProxmoxRequest.DEFAULT_TASK_TIMEOUT`); once it elapses, a `ProxmoxAPIError` is thrown. Set your own limit with `taskTimeout()`, or pass `null` to wait indefinitely:
 
 ```java
 PveTask task = proxmox.getNodes()
@@ -132,7 +132,7 @@ PveTask task = proxmox.getNodes()
         .get(100)
         .cloneVm(200)
         .waitForCompletion(proxmox)
-        .taskTimeout(Duration.ofMinutes(10))
+        .taskTimeout(Duration.ofMinutes(10))  // or null to disable the timeout
         .taskCheckDelay(Duration.ofSeconds(2))
         .execute();
 ```
@@ -149,13 +149,13 @@ PveTask task = vm.start().execute();
 
 // Do other work...
 
-// Wait for completion with default 1 second polling
+// Wait with default 1 second polling and the default 30 minute timeout
 ProxmoxRequest.waitForCompletion(proxmox, task);
 
-// Or specify custom polling interval
+// Or specify a custom polling interval (still the default 30 minute timeout)
 ProxmoxRequest.waitForCompletion(proxmox, task, 5000);  // 5 second polling
 
-// Or with Duration and timeout
+// Or with an explicit polling interval and timeout
 ProxmoxRequest.waitForCompletion(proxmox, task, Duration.ofSeconds(2), Duration.ofMinutes(5));
 ```
 
@@ -186,7 +186,7 @@ while (!completed) {
 
 ## Asynchronous Callbacks
 
-For non-blocking operations, use `onCompletion()`:
+For non-blocking operations, use `onCompletion()`. It takes a `TaskCompletionCallback`, whose single-argument `onComplete(PveTaskStatus)` runs for every terminal state — inspect `isSuccessful()` to distinguish success from failure:
 
 ```java
 try {
@@ -195,7 +195,7 @@ try {
             .getQemu()
             .get(100)
             .start()
-            .onCompletion((task, status) -> {
+            .onCompletion(status -> {
                 if (status.isSuccessful()) {
                     System.out.println("VM started successfully!");
                 } else {
@@ -211,6 +211,26 @@ try {
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
+```
+
+The callback runs in a separate virtual thread, so `onComplete` never propagates an exception back to the caller. To also react when the status could not be determined (network error while polling, timeout, or interruption — the task may still be running), override the default `onError(Throwable)` method:
+
+```java
+import fr.freshperf.pve4j.request.TaskCompletionCallback;
+
+vm.start()
+  .onCompletion(new TaskCompletionCallback() {
+      @Override
+      public void onComplete(PveTaskStatus status) {
+          System.out.println("Task finished: " + status.getExitstatus());
+      }
+
+      @Override
+      public void onError(Throwable cause) {
+          System.err.println("Lost track of the task: " + cause.getMessage());
+      }
+  }, proxmox)
+  .execute();
 ```
 
 ## Task Patterns
@@ -247,7 +267,7 @@ Submit task and handle completion asynchronously:
 
 ```java
 vm.start()
-  .onCompletion((task, status) -> {
+  .onCompletion(status -> {
       System.out.println("Task completed!");
   }, proxmox)
   .execute();

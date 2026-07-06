@@ -25,6 +25,7 @@ try {
     // API operation
 } catch (ProxmoxAPIError e) {
     System.err.println("Error message: " + e.getMessage());
+    System.err.println("HTTP method: " + e.getHttpMethod());
     System.err.println("HTTP status code: " + e.getStatusCode());
     System.err.println("Response body: " + e.getResponseBody());
     System.err.println("Request URL: " + e.getUrl());
@@ -33,6 +34,7 @@ try {
 
 **ProxmoxAPIError provides:**
 - `getMessage()` - Human-readable error message (formatted with status, URL, response)
+- `getHttpMethod()` - HTTP method of the failed request (`GET`, `POST`, …), or `null` if not available
 - `getStatusCode()` - HTTP status code (400, 401, 404, 500, etc.) or `-1` if not available
 - `getResponseBody()` - Full response body from Proxmox API, or `null`
 - `getUrl()` - The URL that was requested, or `null`
@@ -314,6 +316,8 @@ PveVersion version = proxmox.getVersion()
         .retryDelay(Duration.ofSeconds(2))
         .execute();
 ```
+
+Automatic retries only fire on transient errors (HTTP 429 and 5xx) and, by default, only for side-effect-free requests (`GET`, `HEAD`, `OPTIONS`). State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) are left untouched unless you add `retryOnAllMethods()`, and a failure while waiting for a task is never retried. See [Request API](Request-API#retry-configuration) for details.
 
 ### Simple Manual Retry
 

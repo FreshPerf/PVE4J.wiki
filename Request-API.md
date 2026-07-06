@@ -89,10 +89,30 @@ PveVersion version = proxmox.getVersion()
         .execute();
 ```
 
-Retries are automatically triggered for:
-- HTTP 429 (Too Many Requests)
-- HTTP 503 (Service Unavailable)
-- HTTP 5xx (Server Errors)
+Retries are automatically triggered for transient errors — HTTP 429 (Too Many Requests) and any 5xx (Server Errors) — but only on side-effect-free requests: `GET`, `HEAD` and `OPTIONS`. Requests that change state (`POST`, `PUT`, `PATCH`, `DELETE`) are **not** retried automatically, since a request that failed after Proxmox had already accepted it could otherwise be applied twice (a duplicated clone, a disk grown twice by a relative `+1G` resize, or an already-completed delete reported as a spurious failure).
+
+The retry policy applies to the **initial API call only**. Once Proxmox has returned a task, waiting for that task is never retried — if status polling fails, the request is not re-executed because the task may still be running server-side.
+
+### Retrying State-Changing Requests
+
+When you know an operation is safe to re-run, opt in explicitly with `retryOnAllMethods()`:
+
+```java
+// A config update that sets absolute values is safe to re-run
+PveQemuConfigUpdateOptions config = PveQemuConfigUpdateOptions.builder()
+        .memory(4096)
+        .cores(2)
+        .build();
+
+proxmox.getNodes()
+        .get("pve-node-01")
+        .getQemu()
+        .get(100)
+        .updateConfig(config)
+        .retry(3)
+        .retryOnAllMethods()  // also retry POST/PUT/PATCH/DELETE — use only when re-running is harmless
+        .execute();
+```
 
 ## Task Transformers
 
@@ -143,7 +163,7 @@ PveTask task = proxmox.getNodes()
 
 ### Task Timeout
 
-Set a maximum time to wait for task completion:
+By default, waiting for a task is capped at **30 minutes** (`ProxmoxRequest.DEFAULT_TASK_TIMEOUT`); if the task has not reached a terminal state by then, a `ProxmoxAPIError` is thrown. Override it with `taskTimeout()`, or pass `null` to wait indefinitely:
 
 ```java
 PveTask task = proxmox.getNodes()
@@ -152,14 +172,14 @@ PveTask task = proxmox.getNodes()
         .get(100)
         .cloneVm(200)
         .waitForCompletion(proxmox)
-        .taskTimeout(Duration.ofMinutes(5))
+        .taskTimeout(Duration.ofMinutes(5))  // or null to disable the timeout
         .taskCheckDelay(Duration.ofSeconds(2))
         .execute();
 ```
 
 ### Asynchronous Callback
 
-Execute a callback when the task completes:
+Execute a callback when the task completes. `onCompletion()` takes a `TaskCompletionCallback`, whose `onComplete(PveTaskStatus)` is invoked for **every** terminal state — check `isSuccessful()` to tell success from failure:
 
 ```java
 proxmox.getNodes()
@@ -167,7 +187,7 @@ proxmox.getNodes()
         .getQemu()
         .get(100)
         .start()
-        .onCompletion((task, status) -> {
+        .onCompletion(status -> {
             if (status.isSuccessful()) {
                 System.out.println("Task completed successfully!");
             } else {
@@ -179,6 +199,22 @@ proxmox.getNodes()
 // Continues immediately while task runs in background
 ```
 
+`TaskCompletionCallback` also exposes a default `onError(Throwable)` method, called when the task status could not be determined (network error while polling, timeout, or interruption) — the task itself may still be running on Proxmox. Implement the interface to handle both cases:
+
+```java
+.onCompletion(new TaskCompletionCallback() {
+    @Override
+    public void onComplete(PveTaskStatus status) {
+        System.out.println("Finished: " + status.getExitstatus());
+    }
+
+    @Override
+    public void onError(Throwable cause) {
+        System.err.println("Could not track task: " + cause.getMessage());
+    }
+}, proxmox)
+```
+
 ### Static Wait for Completion
 
 You can also wait for a task after execution using the static method:
@@ -188,13 +224,13 @@ import fr.freshperf.pve4j.request.ProxmoxRequest;
 
 PveTask task = vm.start().execute();
 
-// Wait for the task with default 1 second polling
+// Wait with default 1 second polling and the default 30 minute timeout
 ProxmoxRequest.waitForCompletion(proxmox, task);
 
-// Or with custom polling interval
+// Or with custom polling interval (still the default 30 minute timeout)
 ProxmoxRequest.waitForCompletion(proxmox, task, 5000);  // 5 second polling
 
-// Or with Duration and timeout
+// Or with an explicit polling interval and timeout
 ProxmoxRequest.waitForCompletion(proxmox, task, Duration.ofSeconds(2), Duration.ofMinutes(5));
 ```
 

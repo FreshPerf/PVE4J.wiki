@@ -230,9 +230,20 @@ Run tests with:
 
 PVE4J uses Java's built-in `HttpClient` under the hood. The client is automatically configured with:
 
-- Connection timeout: Default system timeout
-- Request timeout: No timeout (long-running tasks are supported)
+- Connection timeout: 10 seconds
+- Request (response) timeout: 30 seconds by default
 - SSL context: Based on `SecurityConfig`
+
+The request timeout bounds how long a single API call waits for a response before failing with a `ProxmoxAPIError`; it does **not** limit how long you wait for a Proxmox task (that is governed by `taskTimeout()` — see [Task Handling](Task-Handling)). Adjust it on the underlying HTTP client:
+
+```java
+import java.time.Duration;
+
+// Longer timeout for endpoints that stream large responses
+proxmox.getHttpClient().setRequestTimeout(Duration.ofSeconds(60));
+```
+
+The timeout must be strictly positive; passing `null`, zero, or a negative duration throws `IllegalArgumentException`.
 
 ## Connection Pooling
 
