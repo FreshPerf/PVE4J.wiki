@@ -13,7 +13,7 @@ This guide will help you get up and running with PVE4J quickly.
 ### Gradle
 
 ```groovy
-implementation 'fr.freshperf:pve4j:0.2.2'
+implementation 'fr.freshperf:pve4j:0.2.4'
 ```
 
 ### Maven
@@ -22,7 +22,7 @@ implementation 'fr.freshperf:pve4j:0.2.2'
 <dependency>
     <groupId>fr.freshperf</groupId>
     <artifactId>pve4j</artifactId>
-    <version>0.2.2</version>
+    <version>0.2.4</version>
 </dependency>
 ```
 
