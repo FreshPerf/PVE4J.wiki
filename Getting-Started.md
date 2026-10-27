@@ -13,7 +13,7 @@ This guide will help you get up and running with PVE4J quickly.
 ### Gradle
 
 ```groovy
-implementation 'fr.freshperf:pve4j:0.2.4'
+implementation 'fr.freshperf:PVE4J:0.3.0'
 ```
 
 ### Maven
@@ -21,8 +21,8 @@ implementation 'fr.freshperf:pve4j:0.2.4'
 ```xml
 <dependency>
     <groupId>fr.freshperf</groupId>
-    <artifactId>pve4j</artifactId>
-    <version>0.2.4</version>
+    <artifactId>PVE4J</artifactId>
+    <version>0.3.0</version>
 </dependency>
 ```
 
@@ -66,7 +66,7 @@ import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 public class ProxmoxExample {
     public static void main(String[] args) {
         try {
-            // Simple authentication with default PAM realm
+            // A username without realm uses the PAM realm ("john@pve" is also accepted)
             Proxmox proxmox = Proxmox.createWithPassword(
                 "pve.example.com",
                 8006,

@@ -65,6 +65,8 @@ if (status.isSuccessful()) {
 }
 ```
 
+As in Proxmox, a task that finished with warnings (exit status `WARNINGS: n`, where n is the number of warnings it logged) counts as successful; `hasWarnings()` tells it apart from a clean `OK`.
+
 ### Get Task Status by Node and UPID
 
 ```java
@@ -95,7 +97,7 @@ try {
 
 ### Wait with Custom Polling Interval
 
-By default, `waitForCompletion()` polls every second. You can customize this with `taskCheckDelay()`:
+By default, `waitForCompletion()` checks the task status every second. To notice short tasks (configuration updates, stops...) quickly, the first checks happen at 1/8, 1/4 and 1/2 of the interval, then at every multiple of it: with the default interval, a task is checked after 125 ms, 250 ms, 500 ms, 1 s, 2 s, 3 s... This costs at most three extra status requests per task. You can change the interval with `taskCheckDelay()`:
 
 ```java
 import java.time.Duration;

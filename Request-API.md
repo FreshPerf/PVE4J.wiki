@@ -60,6 +60,17 @@ ProxmoxRequest<PveVersion> versionRequest = proxmox.getVersion();
 PveVersion version = versionRequest.execute();
 ```
 
+### Asynchronous Execution
+
+`executeAsync()` runs the request on a virtual thread, with the same retry, task waiting and callback behavior as `execute()`, and returns a `CompletableFuture`:
+
+```java
+CompletableFuture<PveVersion> future = proxmox.getVersion().executeAsync();
+PveVersion version = future.join();
+```
+
+If the request fails, the future completes exceptionally with a `CompletionException` whose cause is the `ProxmoxAPIError` (or `InterruptedException`) that `execute()` would have thrown. Cancelling the future does not abort a request already sent to Proxmox.
+
 ## Retry Configuration
 
 PVE4J supports automatic retries for transient failures.
@@ -136,7 +147,7 @@ PveTask task = proxmox.getNodes()
 
 ### Custom Task Polling Interval
 
-By default, task status is checked every second. You can customize this:
+By default, task status is checked every second, with a few earlier checks to notice short tasks quickly (see [Task Handling](Task-Handling#wait-with-custom-polling-interval)). You can customize this:
 
 ```java
 import java.time.Duration;
@@ -301,41 +312,21 @@ try {
 
 ### Parallel Execution
 
-Execute multiple requests in parallel using streams:
+Each request spends most of its time waiting for Proxmox, so independent requests complete much faster when issued together with `executeAsync()`:
 
 ```java
-import java.util.concurrent.*;
-import java.util.stream.*;
+PveQemu qemu = proxmox.getNodes().get("pve-node-01").getQemu();
 
-ExecutorService executor = Executors.newFixedThreadPool(5);
+List<CompletableFuture<PveQemuStatus>> futures = List.of(100, 101, 102, 103, 104).stream()
+        .map(vmid -> qemu.get(vmid).getStatus().executeAsync())
+        .toList();
 
-List<Integer> vmids = Arrays.asList(100, 101, 102, 103, 104);
-
-List<CompletableFuture<PveQemuStatus>> futures = vmids.stream()
-    .map(vmid -> CompletableFuture.supplyAsync(() -> {
-        try {
-            return proxmox.getNodes()
-                    .get("pve-node-01")
-                    .getQemu()
-                    .get(vmid)
-                    .getStatus()
-                    .execute();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }, executor))
-    .collect(Collectors.toList());
-
-// Wait for all to complete
-CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-
-// Get results
 List<PveQemuStatus> statuses = futures.stream()
-    .map(CompletableFuture::join)
-    .collect(Collectors.toList());
-
-executor.shutdown();
+        .map(CompletableFuture::join)
+        .toList();
 ```
+
+Proxmox only serves a limited number of requests in parallel (about 8 on a default installation), so bound the number of calls in flight for large batches. To read the status of every guest, a single `proxmox.getCluster().getResources("vm")` call is cheaper still.
 
 ### Request Composition
 
@@ -444,7 +435,7 @@ PveQemuStatus status2 = statusRequest.execute();
    - onCompletion()
    ↓
 3. Execution
-   - execute()
+   - execute() / executeAsync()
    ↓
 4. HTTP Request
    ↓

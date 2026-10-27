@@ -75,6 +75,8 @@ try {
 
 ### Get Pool Details
 
+Nested pools are addressed by their full ID, e.g. `getPools().get("parent/child")`.
+
 ```java
 import fr.freshperf.pve4j.entities.pools.PvePoolDetails;
 import fr.freshperf.pve4j.entities.pools.PvePoolMember;
@@ -298,7 +300,7 @@ try {
     
     long totalMemory = 0;
     long usedMemory = 0;
-    int totalCores = 0;
+    double totalCores = 0;
     
     for (PvePoolMember member : details.getMembers()) {
         if ("qemu".equals(member.getType()) || "lxc".equals(member.getType())) {
@@ -309,6 +311,7 @@ try {
                 usedMemory += member.getMem();
             }
             if (member.getMaxcpu() != null) {
+                // Containers limited by cpulimit can have a fractional count (e.g. 1.5)
                 totalCores += member.getMaxcpu();
             }
         }
@@ -317,7 +320,7 @@ try {
     System.out.printf("Pool 'production' resources:%n");
     System.out.printf("  Total Memory: %.2f GB%n", totalMemory / (1024.0 * 1024 * 1024));
     System.out.printf("  Used Memory: %.2f GB%n", usedMemory / (1024.0 * 1024 * 1024));
-    System.out.printf("  Total CPU Cores: %d%n", totalCores);
+    System.out.printf("  Total CPU Cores: %.1f%n", totalCores);
     
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();

@@ -29,7 +29,7 @@ import fr.freshperf.pve4j.Proxmox;
 import fr.freshperf.pve4j.throwable.ProxmoxAPIError;
 
 try {
-    // With default PAM realm
+    // A username without realm uses the PAM realm ("john@pve" is also accepted)
     Proxmox proxmox = Proxmox.createWithPassword(
         "pve.example.com",
         8006,
@@ -244,6 +244,16 @@ proxmox.getHttpClient().setRequestTimeout(Duration.ofSeconds(60));
 ```
 
 The timeout must be strictly positive; passing `null`, zero, or a negative duration throws `IllegalArgumentException`.
+
+### Compression
+
+When Proxmox is reached over the Internet or a VPN, you can request gzip-compressed responses. Large responses (resource lists, RRD data, task logs) become 5 to 6 times smaller:
+
+```java
+proxmox.getHttpClient().setCompressionEnabled(true);
+```
+
+Compression is disabled by default: on a LAN, the time Proxmox spends compressing outweighs the transfer time saved.
 
 ## Connection Pooling
 

@@ -151,19 +151,20 @@ retention. See [Backup Management](Backup-Management) for full examples.
 ### Get RRD Statistics
 
 ```java
-import fr.freshperf.pve4j.entities.nodes.node.storage.PveStorageRrd;
+import fr.freshperf.pve4j.entities.nodes.node.storage.PveStorageRrdDataPoint;
 
 try {
-    PveStorageRrd rrd = proxmox.getNodes()
+    // Available timeframes: "hour", "day", "week", "month", "year"
+    List<PveStorageRrdDataPoint> points = proxmox.getNodes()
             .get("pve-node-01")
             .getStorage()
             .get("local-lvm")
-            .getRrd()
+            .getRrdData("day")   // or getRrdData("day", "MAX")
             .execute();
-    
-    System.out.println("Storage RRD Statistics retrieved");
-    // RRD data contains time-series statistics for graphing
-    
+
+    for (PveStorageRrdDataPoint point : points) {
+        System.out.println(point.getTime() + ": " + point.getUsed() + " / " + point.getTotal());
+    }
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }

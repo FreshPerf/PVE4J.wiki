@@ -100,6 +100,11 @@ try {
     System.out.println("Cores: " + config.getCores());
     System.out.println("Sockets: " + config.getSockets());
     System.out.println("Boot Order: " + config.getBoot());
+
+    // Keys without a dedicated getter are available as raw strings
+    System.out.println("Serial port: " + config.getProperties().get("serial0"));
+    config.getIndexed("unused").forEach((index, volume) ->
+            System.out.println("unused" + index + ": " + volume));
 } catch (ProxmoxAPIError | InterruptedException e) {
     e.printStackTrace();
 }
@@ -537,6 +542,32 @@ try {
 }
 ```
 
+### Migration with Options
+
+Live migrating a running VM whose disks are on local storage requires `withLocalDisks(true)`:
+
+```java
+import fr.freshperf.pve4j.entities.nodes.node.qemu.PveQemuMigrateOptions;
+
+try {
+    PveQemuMigrateOptions options = PveQemuMigrateOptions.builder()
+            .online(true)
+            .withLocalDisks(true)
+            .targetstorage("local-lvm")
+            .bwlimit(102400);  // KiB/s
+
+    PveTask task = proxmox.getNodes()
+            .get("pve-node-01")
+            .getQemu()
+            .get(100)
+            .migrate("pve-node-02", options)
+            .waitForCompletion(proxmox)
+            .execute();
+} catch (ProxmoxAPIError | InterruptedException e) {
+    e.printStackTrace();
+}
+```
+
 ## Templates
 
 ### Convert a VM to Template
@@ -673,6 +704,8 @@ try {
     e.printStackTrace();
 }
 ```
+
+To connect through the websocket (`getVncWebsocketUrl()` / `openVncWebsocket()`), request the proxy with `getVncProxy(true)`. It is required for VMs whose display is a serial terminal (`vga: serial0`).
 
 ## RRD Statistics
 

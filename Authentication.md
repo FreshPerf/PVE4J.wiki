@@ -274,6 +274,8 @@ try {
 
 ### With Custom Realm
 
+A username without realm (e.g. `root`) is authenticated against the PAM realm, and a full user ID (e.g. `john@pve`) is used as is. You can also pass the realm explicitly:
+
 ```java
 try {
     // Authenticate with a specific realm (e.g., LDAP, Active Directory)
@@ -310,7 +312,8 @@ try {
 ### Password Authentication Considerations
 
 - Tickets are short-lived (2 hours by default)
-- The client stores the ticket and CSRF token for subsequent requests
+- The client stores the ticket and CSRF token for subsequent requests, and keeps the login connection for them
+- The password is sent in the request body, so it never appears in the Proxmox access log
 - If the session expires, you need to create a new client
 - API tokens are recommended for long-running applications
 
